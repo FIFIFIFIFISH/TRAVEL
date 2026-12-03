@@ -1,544 +1,693 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>兒童綜合學習樂園</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-    <style>
-        body { background-color: #f0fdf4; font-family: 'Comic Sans MS', 'Microsoft JhengHei', sans-serif; }
-        .card-hover:hover { transform: translateY(-5px); transition: all 0.2s; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            25% { transform: translateX(-10px); }
-            75% { transform: translateX(10px); }
-        }
-        .animate-shake { animation: shake 0.5s; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>三人同行・即時同步旅行手帳</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Firebase Compat SDK (穩定支援單一 HTML 直接載入) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f4f6f9; -webkit-tap-highlight-color: transparent; }
+    .tab-active { background-color: #2563eb; color: #ffffff; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
 </head>
-<body>
-    <div id="root"></div>
+<body class="pb-24 text-slate-800">
 
-    <script type="text/babel">
-        const { useState, useEffect, useCallback } = React;
+  <!-- 頂部導覽與同步狀態 -->
+  <header class="bg-white sticky top-0 z-30 shadow-sm border-b border-slate-100">
+    <div class="max-w-xl mx-auto px-4 py-3">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2">
+          <input id="tripTitleInput" type="text" value="🇹🇼 台灣三人行" onchange="updateTripTitle()"
+            class="font-bold text-lg text-slate-800 bg-transparent border-b border-dashed border-slate-300 focus:border-blue-500 focus:outline-none w-44" />
+          <span id="syncStatus" class="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-medium">連線中...</span>
+        </div>
+        <button onclick="openMemberModal()" class="text-xs text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg font-medium active:scale-95">
+          ✏️ 修改成員名
+        </button>
+      </div>
 
-        // 資料庫設計
-        const syllabus = {
-            chinese: {
-                1: { reading: ['同學', '課室', '操場', '玩耍', '皮球', '唱歌', '跳舞', '圖書', '書包', '文具', '剪刀', '杯', '餐具', '喜歡', '食物', '遊戲', '幫助', '分享', '陪伴'], writing: ['左', '右', '朋友', '桌子', '椅子', '爸', '媽'], sentences: ['你好！我的名字是XXX。', '我和朋友一起玩皮球。', '我和朋友一起看圖書。'] },
-                2: { reading: ['顏色', '彩虹', '裙子', '褲子', '外套', '橙色', '黃色', '綠色', '藍色', '紫色', '黑漆漆', '深', '淺', '開心', '生氣', '興奮', '傷心', '害怕'], writing: ['哭', '笑', '紅色', '雪白', '衣服', '鞋', '手帕'], sentences: ['我喜歡粉紅色。', '我喜歡深藍色。', '香蕉和芒果都是黃色的。'] },
-                3: { reading: ['健康', '食物', '稻米', '飯', '麪', '麪包', '番茄', '蔬菜', '葡萄', '蘋果', '牛奶', '喝水', '運動', '跑步', '跳繩', '拍球'], writing: ['菜', '肉', '果汁', '湯', '牛奶', '水果', '香蕉'], sentences: ['我在公園跑步。', '番茄是有益的食物。'] },
-                4: { reading: ['地球', '海洋', '森林', '樹木', '動物', '植物', '北極熊', '企鵝', '貓頭鷹', '獅子', '猴子', '海龜', '海豚', '海星', '蝦', '蟹', '鯊魚', '清潔', '冷', '熱'], writing: ['馬', '鳥', '兔子', '鯨魚', '蛇', '老虎', '青蛙'], sentences: ['我會保持海灘清潔。', '我會保持森林清潔。', '我會節約用電。', '我會珍惜用水。'] }
-            },
-            english: {
-                1: { reading: ['sister', 'brother', 'grandma', 'grandpa', 'bathroom', 'kitchen', 'bedroom', 'dining room', 'living room'], writing: ['door', 'desk', 'table', 'chair', 'father', 'mother'], sentences: ['What is your name?', 'My name is XXXXXX.', 'Where is my father?', 'Where is my mother?', 'He is in the bedroom.', 'She is in the bedroom.'] },
-                2: { reading: ['read', 'cook', 'eat', 'drink', 'play', 'happy', 'sad', 'angry'], writing: ['red', 'pink', 'green', 'blue', 'yellow', 'orange'], sentences: ['What color is it?', 'It is XXXX.', 'What are you doing in the kitchen?', 'I am cooking in the kitchen.'] },
-                3: { reading: ['sport', 'football', 'basketball', 'badminton', 'marathon', 'fencing', 'climb', 'walk', 'ride'], writing: ['run', 'jump', 'swim', 'dance', 'apple', 'water'], sentences: ['Can you jump?', 'Can you climb?', 'Yes, I can.', "No, I can't, but I can dance.", "No, I can't, but I can run."] },
-                4: { reading: ['animals', 'monkey', 'dolphin', 'shark', 'turtle', 'kangaroo', 'gorilla', 'leopard', 'rhino', 'clean', 'dirty'], writing: ['lion', 'bear', 'panda', 'sheep', 'bird', 'rabbit'], sentences: ['How many sharks are there?', 'There are two sharks.'] }
-            },
-            math: {
-                1: { numbers: [101, 105, 110, 115, 120, 125, 1, 2, 5, 10, 15, 20] },
-                2: { numbers: [126, 130, 135, 140, 145, 150, 21, 23, 25, 28, 30] },
-                3: { numbers: [151, 155, 160, 165, 170, 175, 31, 33, 35, 38, 40] },
-                4: { numbers: [176, 180, 185, 190, 195, 200, 41, 44, 47, 49, 50] }
-            }
+      <!-- 當前操作身份切換 -->
+      <div class="flex items-center justify-between bg-slate-50 p-1.5 rounded-xl border border-slate-200/70">
+        <span class="text-xs text-slate-500 pl-2 font-medium">我是：</span>
+        <div id="memberSelector" class="flex gap-1.5 flex-1 justify-end"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="max-w-xl mx-auto px-4 pt-4">
+
+    <!-- ==================== 1. 行程表分頁 ==================== -->
+    <section id="sec-itinerary" class="space-y-4">
+      <!-- 天數切換列 -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <div id="dayTabs" class="flex gap-2"></div>
+        <button onclick="addDay()" class="shrink-0 px-3 py-1.5 rounded-xl bg-white border border-dashed border-slate-300 text-slate-600 text-sm font-medium hover:bg-slate-50">
+          + 加一天
+        </button>
+      </div>
+
+      <!-- 新增行程表單 -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-sm text-slate-700" id="currentDayLabel">Day 1 新增行程</h3>
+          <button onclick="deleteCurrentDay()" id="delDayBtn" class="text-xs text-red-400 hover:text-red-600 hidden">刪除此天</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <input id="itinTime" type="time" value="10:00" class="col-span-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
+          <input id="itinTitle" type="text" placeholder="地點或活動名稱 *" class="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="itinNote" type="text" placeholder="交通 / 備註（選填）" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
+          <input id="itinMap" type="url" placeholder="Google Maps 連結（選填）" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
+        </div>
+        <button onclick="addItineraryItem()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm active:scale-[0.99] transition">
+          + 加入當日行程
+        </button>
+      </div>
+
+      <!-- 行程時間軸列表 -->
+      <div id="itineraryList" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== 2. 想去景點分頁 ==================== -->
+    <section id="sec-spots" class="space-y-4 hidden">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+        <h3 class="font-bold text-sm text-slate-700">新增想去景點 / 美食</h3>
+        <div class="grid grid-cols-3 gap-2">
+          <select id="spotCategory" class="col-span-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm focus:outline-none focus:border-blue-500">
+            <option value="🍜 美食">🍜 美食</option>
+            <option value="📸 景點">📸 景點</option>
+            <option value="🛍️ 購物">🛍️ 購物</option>
+            <option value="☕ 咖啡">☕ 咖啡</option>
+            <option value="🏨 住宿">🏨 住宿</option>
+          </select>
+          <input id="spotName" type="text" placeholder="店名或景點名稱 *" class="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
+        </div>
+        <input id="spotNote" type="text" placeholder="必吃推薦 / 營業時間 / 備註" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
+        <input id="spotMap" type="url" placeholder="貼上 Google Maps 網址（選填）" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
+        <button onclick="addSpot()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm active:scale-[0.99] transition">
+          + 加入願望清單
+        </button>
+      </div>
+
+      <!-- 篩選按鈕 -->
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+        <button onclick="setSpotFilter('ALL')" id="filter-ALL" class="spot-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-slate-800 text-white">全部</button>
+        <button onclick="setSpotFilter('🍜 美食')" id="filter-🍜 美食" class="spot-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200">🍜 美食</button>
+        <button onclick="setSpotFilter('📸 景點')" id="filter-📸 景點" class="spot-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200">📸 景點</button>
+        <button onclick="setSpotFilter('🛍️ 購物')" id="filter-🛍️ 購物" class="spot-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200">🛍️ 購物</button>
+        <button onclick="setSpotFilter('☕ 咖啡')" id="filter-☕ 咖啡" class="spot-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200">☕ 咖啡</button>
+      </div>
+
+      <div id="spotsList" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== 3. 記帳與分帳分頁 ==================== -->
+    <section id="sec-expenses" class="space-y-4 hidden">
+      <!-- 匯率設定卡片 -->
+      <div class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-4 rounded-2xl shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-medium text-blue-100">即時雙幣換算基準（可手動調整）</span>
+          <span class="text-xs bg-white/20 px-2 py-0.5 rounded-full">TWD ⇄ MOP</span>
+        </div>
+        <div class="flex items-center gap-2 text-sm font-semibold">
+          <span>1 台幣 (TWD) ＝</span>
+          <input id="rateInput" type="number" step="0.0001" value="0.2455" onchange="updateRate()"
+            class="w-24 bg-white text-slate-800 rounded-lg px-2 py-1 text-center font-bold focus:outline-none" />
+          <span>澳門元 (MOP)</span>
+        </div>
+        <div class="mt-3 pt-3 border-t border-white/20 grid grid-cols-2 gap-2 text-center">
+          <div>
+            <div class="text-xs text-blue-100">總花費（折合台幣）</div>
+            <div id="totalTwd" class="text-lg font-bold">NT$ 0</div>
+          </div>
+          <div>
+            <div class="text-xs text-blue-100">總花費（折合澳門元）</div>
+            <div id="totalMop" class="text-lg font-bold">MOP 0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 結算建議卡片 -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+        <h3 class="font-bold text-sm text-slate-700 mb-2">💰 自動分帳結算（統一以澳門元 MOP 計算）</h3>
+        <div id="settlementBox" class="space-y-2 text-sm"></div>
+      </div>
+
+      <!-- 新增消費表單 -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+        <h3 class="font-bold text-sm text-slate-700">記一筆新花費</h3>
+        <input id="expTitle" type="text" placeholder="消費項目（例如：鼎泰豐午餐、高鐵票）*" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
+        <div class="grid grid-cols-3 gap-2">
+          <select id="expCurrency" oninput="previewConverted()" class="col-span-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm font-semibold focus:outline-none focus:border-blue-500">
+            <option value="TWD">台幣 TWD</option>
+            <option value="MOP">澳門元 MOP</option>
+          </select>
+          <input id="expAmount" type="number" step="0.01" oninput="previewConverted()" placeholder="輸入金額 *" class="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:border-blue-500" />
+        </div>
+        <div id="convertPreview" class="text-xs text-slate-500 pl-1">折合：MOP 0.00</div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">誰先付的錢？</label>
+            <select id="expPayer" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">分攤對象（勾選）</label>
+            <div id="expSplitCheckboxes" class="flex flex-wrap gap-2 pt-1"></div>
+          </div>
+        </div>
+
+        <button onclick="addExpense()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm active:scale-[0.99] transition">
+          + 儲存這筆花費
+        </button>
+      </div>
+
+      <!-- 消費明細列表 -->
+      <div class="space-y-2">
+        <h3 class="font-bold text-sm text-slate-600 px-1">消費明細紀錄</h3>
+        <div id="expensesList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 底部導覽列 -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 pb-safe">
+    <div class="max-w-xl mx-auto grid grid-cols-3 p-1.5 gap-1">
+      <button onclick="switchMainTab('itinerary')" id="nav-itinerary" class="tab-active flex flex-col items-center justify-center py-2 rounded-xl text-xs font-bold transition">
+        <span class="text-base mb-0.5">🗓️</span>
+        <span>每日行程</span>
+      </button>
+      <button onclick="switchMainTab('spots')" id="nav-spots" class="text-slate-500 flex flex-col items-center justify-center py-2 rounded-xl text-xs font-bold transition">
+        <span class="text-base mb-0.5">📍</span>
+        <span>想去景點</span>
+      </button>
+      <button onclick="switchMainTab('expenses')" id="nav-expenses" class="text-slate-500 flex flex-col items-center justify-center py-2 rounded-xl text-xs font-bold transition">
+        <span class="text-base mb-0.5">💸</span>
+        <span>記帳分帳</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 修改三人名字彈窗 -->
+  <div id="memberModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl">
+      <h3 class="font-bold text-base text-slate-800">設定三位旅伴稱呼</h3>
+      <p class="text-xs text-slate-500">修改後三個人的手機畫面會同步更新名稱。</p>
+      <div class="space-y-2.5">
+        <input id="mName0" type="text" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="成員 1 名稱" />
+        <input id="mName1" type="text" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="成員 2 名稱" />
+        <input id="mName2" type="text" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="成員 3 名稱" />
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeMemberModal()" class="flex-1 py-2 rounded-xl bg-slate-100 text-slate-600 text-sm font-medium">取消</button>
+        <button onclick="saveMembers()" class="flex-1 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">儲存同步</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 你的專屬 Firebase 連線設定
+    const firebaseConfig = {
+      apiKey: "AIzaSyCuDYG1cIonWA5lfMZsJHua7tmh4XVq1Bc",
+      authDomain: "test-aabb7.firebaseapp.com",
+      databaseURL: "https://test-aabb7-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "test-aabb7",
+      storageBucket: "test-aabb7.firebasestorage.app",
+      messagingSenderId: "174846860436",
+      appId: "1:174846860436:web:cdc9e25736d90f3436a881",
+      measurementId: "G-XR0H3ZXDFR"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const tripRef = db.ref('shared_trip_v1');
+
+    // 本地狀態
+    let currentUserIndex = parseInt(localStorage.getItem('trip_user_idx') || '0', 10);
+    let currentDay = 1;
+    let spotFilter = 'ALL';
+    let appData = {
+      title: '🇹🇼 台灣三人行',
+      members: ['成員 A', '成員 B', '成員 C'],
+      daysCount: 4,
+      rateTwdToMop: 0.2455,
+      itinerary: {},
+      spots: {},
+      expenses: {}
+    };
+
+    // 監聽連線狀態
+    db.ref('.info/connected').on('value', (snap) => {
+      const badge = document.getElementById('syncStatus');
+      if (snap.val() === true) {
+        badge.textContent = '● 已即時同步';
+        badge.className = 'text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-medium';
+      } else {
+        badge.textContent = '離線 / 連線中';
+        badge.className = 'text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-medium';
+      }
+    });
+
+    // 監聽資料庫即時變化
+    tripRef.on('value', (snapshot) => {
+      const val = snapshot.val();
+      if (val) {
+        appData = {
+          title: val.title || '🇹🇼 台灣三人行',
+          members: val.members || ['成員 A', '成員 B', '成員 C'],
+          daysCount: val.daysCount || 4,
+          rateTwdToMop: val.rateTwdToMop || 0.2455,
+          itinerary: val.itinerary || {},
+          spots: val.spots || {},
+          expenses: val.expenses || {}
         };
+      } else {
+        tripRef.set(appData);
+      }
+      renderAll();
+    });
 
-        const emojiMap = {
-            '同學': '🧑‍🤝‍🧑', '課室': '🏫', '操場': '🏟️', '玩耍': '🎠', '皮球': '⚽', '唱歌': '🎤', '跳舞': '💃', '圖書': '📖', '書包': '🎒', '文具': '✏️', '剪刀': '✂', '杯': '🥤', '餐具': '🍴', '喜歡': '❤', '食物': '🍱', '遊戲': '🎮', '幫助': '🤝', '分享': '🤲', '陪伴': '👫',
-            '左': '⬅️', '右': '➡️', '朋友': '👭', '桌子': '🪑', '椅子': '🪑', '爸': '👨', '媽': '👩', 'father': '👨', 'mother': '👩', 'sister': '👧', 'brother': '👦', 'grandma': '👵', 'grandpa': '👴', 'bathroom': '🛁', 'kitchen': '🍳', 'bedroom': '🛏️', 'dining room': '🍽', 'living room': '🛋️', 'door': '🚪', 'desk': '🪑', 'table': '🪑', 'chair': '🪑',
-            '顏色': '🎨', '彩蚊': '🦟', '裙子': '👗', '褲子': '👖', '外套': '🧥', '橙色': '🟠', '黃色': '🟡', '綠色': '🟢', '藍色': '🔵', '紫色': '🟣', '黑漆漆': '⬛', '深': '🕳️', '淺': '⬜', '開心': '😄', '生氣': '😠', '興奮': '🤩', '傷心': '😢', '害怕': '😨', '哭': '😭', '笑': '😆', '紅色': '🔴', '雪白': '❄️', '衣服': '👕', '鞋': '👟', '手帕': '🧻',
-            'read': '📖', 'cook': '🍳', 'eat': '🍽️', 'drink': '🥤', 'play': '🎮', 'happy': '😄', 'sad': '😢', 'angry': '😠', 'red': '🔴', 'pink': '🩷', 'green': '🟢', 'blue': '🔵', 'yellow': '🟡', 'orange': '🟠',
-            '健康': '💪', '稻米': '🌾', '飯': '🍚', '麪': '🍜', '麪包': '🍞', '番茄': '🍅', '蔬菜': '🥬', '葡萄': '🍇', '蘋果': '🍎', '牛奶': '🥛', '喝水': '💧', '運動': '🏃', '跑步': '🏃‍♂', '跳繩': '🪢', '拍球': '🏀', '菜': '🥦', '肉': '🥩', '果汁': '🧃', '湯': '🥣', '水果': '🍉', '香蕉': '🍌',
-            'sport': '⚽', 'football': '⚽', 'basketball': '🏀', 'badminton': '🏸', 'marathon': '🏃', 'fencing': '🤺', 'climb': '🧗', 'walk': '🚶', 'ride': '🚴', 'run': '🏃', 'jump': '🦘', 'swim': '🏊', 'dance': '💃', 'apple': '🍎', 'water': '💧',
-            '地球': '🌍', '海洋': '🌊', '森林': '🌲', '樹木': '🌳', '動物': '🐾', '植物': '🌿', '北極熊': '🐻‍❄️', '企鵝': '🐧', '貓頭鷹': '🦉', '獅子': '🦁', '猴子': '🐒', '海龜': '🐢', '海豚': '🐬', '海星': '🌟', '蝦': '🦐', '蟹': '🦀', '鯊魚': '🦈', '清潔': '🧹', '冷': '🥶', '熱': '🥵', '馬': '🐎', '鳥': '🐦', '兔子': '🐇', '鯨魚': '🐳', '蛇': '🐍', '老虎': '🐅', '青蛙': '🐸',
-            'animals': '🐾', 'monkey': '🐒', 'dolphin': '🐬', 'shark': '🦈', 'turtle': '🐢', 'kangaroo': '🦘', 'gorilla': '🦍', 'leopard': '🐆', 'rhino': '🦏', 'clean': '✨', 'dirty': '💩', 'lion': '🦁', 'bear': '🐻', 'panda': '🐼', 'sheep': '🐑', 'bird': '🐦', 'rabbit': '🐇'
-        };
+    function renderAll() {
+      document.getElementById('tripTitleInput').value = appData.title;
+      document.getElementById('rateInput').value = appData.rateTwdToMop;
+      renderMembers();
+      renderDays();
+      renderItinerary();
+      renderSpots();
+      renderExpenses();
+    }
 
-        function getEmoji(word) {
-            return emojiMap[word] || '✨';
+    // 標題更新
+    function updateTripTitle() {
+      const val = document.getElementById('tripTitleInput').value.trim();
+      if (val) tripRef.child('title').set(val);
+    }
+
+    // 成員渲染與切換
+    function renderMembers() {
+      const sel = document.getElementById('memberSelector');
+      sel.innerHTML = appData.members.map((name, idx) => `
+        <button onclick="selectUser(${idx})" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+          currentUserIndex === idx ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200'
+        }">${escapeHtml(name)}</button>
+      `).join('');
+
+      // 記帳付款人下拉選單
+      const payerSel = document.getElementById('expPayer');
+      const prevPayer = payerSel.value;
+      payerSel.innerHTML = appData.members.map((name, idx) => `<option value="${idx}">${escapeHtml(name)}</option>`).join('');
+      payerSel.value = prevPayer !== '' ? prevPayer : currentUserIndex;
+
+      // 分攤勾選框
+      const splitBox = document.getElementById('expSplitCheckboxes');
+      splitBox.innerHTML = appData.members.map((name, idx) => `
+        <label class="inline-flex items-center gap-1 bg-slate-50 border border-slate-200 px-2 py-1 rounded-lg text-xs cursor-pointer">
+          <input type="checkbox" class="split-chk accent-indigo-600" value="${idx}" checked />
+          <span>${escapeHtml(name)}</span>
+        </label>
+      `).join('');
+    }
+
+    function selectUser(idx) {
+      currentUserIndex = idx;
+      localStorage.setItem('trip_user_idx', idx);
+      renderMembers();
+    }
+
+    function openMemberModal() {
+      document.getElementById('mName0').value = appData.members[0] || '';
+      document.getElementById('mName1').value = appData.members[1] || '';
+      document.getElementById('mName2').value = appData.members[2] || '';
+      document.getElementById('memberModal').classList.remove('hidden');
+    }
+
+    function closeMemberModal() {
+      document.getElementById('memberModal').classList.add('hidden');
+    }
+
+    function saveMembers() {
+      const m0 = document.getElementById('mName0').value.trim() || '成員 A';
+      const m1 = document.getElementById('mName1').value.trim() || '成員 B';
+      const m2 = document.getElementById('mName2').value.trim() || '成員 C';
+      tripRef.child('members').set([m0, m1, m2]);
+      closeMemberModal();
+    }
+
+    // 主分頁切換
+    function switchMainTab(tab) {
+      ['itinerary', 'spots', 'expenses'].forEach(t => {
+        document.getElementById(`sec-${t}`).classList.toggle('hidden', t !== tab);
+        const nav = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          nav.classList.add('tab-active');
+          nav.classList.remove('text-slate-500');
+        } else {
+          nav.classList.remove('tab-active');
+          nav.classList.add('text-slate-500');
         }
+      });
+    }
 
-        // --- 動態生成配圖元件 ---
-        const ClockSVG = ({ hour }) => {
-            const hourAngle = (hour % 12) * 30; 
-            return (
-                <svg viewBox="0 0 100 100" className="w-32 h-32 mx-auto mb-4 bg-white rounded-full shadow-inner border-2 border-gray-100">
-                    <circle cx="50" cy="50" r="45" fill="white" stroke="#3b82f6" strokeWidth="4" />
-                    <line x1="50" y1="5" x2="50" y2="12" stroke="black" strokeWidth="2" strokeLinecap="round" />
-                    <line x1="50" y1="95" x2="50" y2="88" stroke="black" strokeWidth="2" strokeLinecap="round" />
-                    <line x1="5" y1="50" x2="12" y2="50" stroke="black" strokeWidth="2" strokeLinecap="round" />
-                    <line x1="95" y1="50" x2="88" y2="50" stroke="black" strokeWidth="2" strokeLinecap="round" />
-                    <line x1="50" y1="50" x2="50" y2="15" stroke="red" strokeWidth="3" strokeLinecap="round" />
-                    <g transform={`rotate(${hourAngle} 50 50)`}>
-                        <line x1="50" y1="50" x2="50" y2="30" stroke="black" strokeWidth="4" strokeLinecap="round" />
-                    </g>
-                    <circle cx="50" cy="50" r="3" fill="black" />
-                </svg>
-            );
-        };
+    // ==================== 行程功能 ====================
+    function renderDays() {
+      if (currentDay > appData.daysCount) currentDay = appData.daysCount;
+      const tabs = document.getElementById('dayTabs');
+      let html = '';
+      for (let d = 1; d <= appData.daysCount; d++) {
+        html += `<button onclick="selectDay(${d})" class="shrink-0 px-3.5 py-1.5 rounded-xl text-sm font-bold transition ${
+          currentDay === d ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200'
+        }">Day ${d}</button>`;
+      }
+      tabs.innerHTML = html;
+      document.getElementById('currentDayLabel').textContent = `Day ${currentDay} 新增行程`;
+      document.getElementById('delDayBtn').classList.toggle('hidden', appData.daysCount <= 1);
+    }
 
-        const EmojiVisual = ({ data }) => {
-            const { type, a, b, emoji1, emoji2, op } = data;
-            const renderEmojis = (count, e) => Array.from({length: count}).map((_,i)=>e).join('');
-            
-            if (type === 'stats') {
-                return (
-                    <div className="text-5xl mb-4 text-center tracking-widest bg-orange-50 p-4 rounded-xl border-2 border-orange-100 shadow-sm">
-                        {renderEmojis(a, emoji1)} &nbsp;&nbsp;&nbsp; {renderEmojis(b, emoji2)}
-                    </div>
-                );
-            }
-            if (type === 'math') {
-                return (
-                    <div className="text-4xl mb-4 text-center flex justify-center items-center gap-4 bg-orange-50 p-4 rounded-xl border-2 border-orange-100 tracking-widest shadow-sm">
-                        <span>{renderEmojis(a, emoji1)}</span>
-                        <span className="text-3xl font-bold text-gray-500">{op}</span>
-                        <span>{renderEmojis(b, emoji1)}</span>
-                    </div>
-                );
-            }
-            return null;
-        };
+    function selectDay(d) {
+      currentDay = d;
+      renderDays();
+      renderItinerary();
+    }
 
-        // --- 防重複的動態題庫生成 ---
-        function generateDynamicMathConcepts(unit) {
-            let questions = [];
-            const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
-            
-            const genOptions = (correct, w1, w2) => {
-                const opts = new Set([correct.toString(), w1.toString(), w2.toString()]);
-                while (opts.size < 3) opts.add(rand(1, 20).toString());
-                return Array.from(opts).sort(() => Math.random() - 0.5);
-            };
+    function addDay() {
+      const next = appData.daysCount + 1;
+      tripRef.child('daysCount').set(next);
+      currentDay = next;
+    }
 
-            // 負責確保每次產生的題目都不重複的工具函數
-            const generateUnique = (generatorFn, count) => {
-                const results = [];
-                let attempts = 0;
-                while (results.length < count && attempts < 50) {
-                    const item = generatorFn();
-                    // 用題目文字 + 配圖的資料當作唯一識別碼，檢查是否出過
-                    const uniqueKey = item.q + JSON.stringify(item.visualData || '');
-                    if (!results.find(r => (r.q + JSON.stringify(r.visualData || '')) === uniqueKey)) {
-                        results.push(item);
-                    }
-                    attempts++;
-                }
-                return results;
-            };
+    function deleteCurrentDay() {
+      if (appData.daysCount <= 1) return;
+      if (!confirm(`確定要刪除 Day ${currentDay} 嗎？`)) return;
+      // 刪除該天並重新整理天數
+      const updates = {};
+      for (let d = currentDay; d < appData.daysCount; d++) {
+        updates[`itinerary/day_${d}`] = appData.itinerary[`day_${d + 1}`] || null;
+      }
+      updates[`itinerary/day_${appData.daysCount}`] = null;
+      updates['daysCount'] = appData.daysCount - 1;
+      tripRef.update(updates);
+    }
 
-            if (unit === 1) {
-                // 加法題：生成 2 題不重複的
-                questions.push(...generateUnique(() => {
-                    let a1 = rand(1, 4), b1 = rand(1, 5 - a1);
-                    return { q: `${a1} + ${b1} = ?`, options: genOptions(a1+b1, a1+b1+1, Math.max(1, a1+b1-1)), a: (a1+b1).toString(), visualType: 'emoji', visualData: { type: 'math', a: a1, b: b1, op: '+', emoji1: '🍎' } };
-                }, 2));
-                // 單雙數題：生成 2 題不重複的
-                questions.push(...generateUnique(() => {
-                    let n1 = rand(1, 20);
-                    return { q: `${n1} 是單數還是雙數？`, options: ['單數', '雙數'], a: n1 % 2 === 0 ? '雙數' : '單數', visualType: 'none' };
-                }, 2));
-                // 相鄰數題：生成 2 題不重複的
-                questions.push(...generateUnique(() => {
-                    let adj = rand(2, 59);
-                    return { q: `${adj} 的相鄰數是？`, options: [`${adj-1} 和 ${adj+1}`, `${adj-2} 和 ${adj}`, `${adj} 和 ${adj+2}`].sort(()=>Math.random()-0.5), a: `${adj-1} 和 ${adj+1}`, visualType: 'none' };
-                }, 2));
-            }
-            if (unit === 2) {
-                questions.push(...generateUnique(() => {
-                    let h = rand(1, 12);
-                    let wrongH1 = h === 12 ? 1 : h + 1, wrongH2 = h === 1 ? 12 : h - 1;
-                    return { q: `看看上面的時鐘，請問是幾點？`, options: [`${h}點`, `${wrongH1}點`, `${wrongH2}點`].sort(()=>Math.random()-0.5), a: `${h}點`, visualType: 'clock', visualData: h };
-                }, 2));
-                questions.push(...generateUnique(() => {
-                    let start5 = rand(1, 6) * 5; 
-                    return { q: `${start5}, ${start5+5}, ${start5+10}, ___, ${start5+20}。空格填什麼？`, options: genOptions(start5+15, start5+14, start5+16), a: (start5+15).toString(), visualType: 'none' };
-                }, 2));
-                questions.push(...generateUnique(() => {
-                    let n2 = rand(1, 30);
-                    return { q: `${n2} 是單數還是雙數？`, options: ['單數', '雙數'], a: n2 % 2 === 0 ? '雙數' : '單數', visualType: 'none' };
-                }, 2));
-            }
-            if (unit === 3) {
-                questions.push(...generateUnique(() => {
-                    let a3 = rand(2, 5), b3 = rand(1, a3 - 1);
-                    return { q: `${a3} - ${b3} = ?`, options: genOptions(a3-b3, a3-b3+1, a3-b3+2), a: (a3-b3).toString(), visualType: 'emoji', visualData: { type: 'math', a: a3, b: b3, op: '-', emoji1: '🍓' } };
-                }, 2));
-                questions.push(...generateUnique(() => {
-                    let start10 = rand(1, 6) * 10;
-                    return { q: `${start10}, ${start10+10}, ${start10+20}, ___, ${start10+40}。空格填什麼？`, options: genOptions(start10+30, start10+25, start10+35), a: (start10+30).toString(), visualType: 'none' };
-                }, 2));
-                questions.push(...generateUnique(() => {
-                    let f1 = rand(1, 5), f2 = rand(1, 4);
-                    return { q: `看圖統計：${f1} 個蘋果和 ${f2} 個橘子，總共有幾個水果？`, options: genOptions(f1+f2, f1+f2+1, Math.max(1, f1+f2-1)), a: (f1+f2).toString(), visualType: 'emoji', visualData: { type: 'stats', a: f1, b: f2, emoji1: '🍎', emoji2: '🍊' } };
-                }, 2));
-            }
-            if (unit === 4) {
-                questions.push(...generateUnique(() => {
-                    let evens = [2, 4, 6, 8, 10];
-                    let ev = evens[rand(0, 4)];
-                    return { q: `${ev} 的一半是多少？`, options: genOptions(ev/2, ev/2+1, Math.max(1, ev/2-1)), a: (ev/2).toString(), visualType: 'none' };
-                }, 2));
-                questions.push(...generateUnique(() => {
-                    let n3 = rand(100, 200), n4 = rand(100, 200);
-                    while(n3 === n4) n4 = rand(100, 200);
-                    let larger = Math.max(n3, n4);
-                    return { q: `${n3} 和 ${n4} 哪一個比較大？`, options: [`${n3}`, `${n4}`, `一樣大`].sort(()=>Math.random()-0.5), a: `${larger}`, visualType: 'none' };
-                }, 2));
-                questions.push(...generateUnique(() => {
-                    if (Math.random() > 0.5) {
-                        let a4 = rand(1, 9), b4 = rand(1, 10 - a4);
-                        return { q: `${a4} + ${b4} = ?`, options: genOptions(a4+b4, a4+b4+1, Math.max(1, a4+b4-1)), a: (a4+b4).toString(), visualType: 'emoji', visualData: { type: 'math', a: a4, b: b4, op: '+', emoji1: '🍉' } };
-                    } else {
-                        let a4 = rand(2, 10), b4 = rand(1, a4 - 1);
-                        return { q: `${a4} - ${b4} = ?`, options: genOptions(a4-b4, a4-b4+1, a4-b4+2), a: (a4-b4).toString(), visualType: 'emoji', visualData: { type: 'math', a: a4, b: b4, op: '-', emoji1: '🍇' } };
-                    }
-                }, 2));
-            }
-            
-            return questions.map(q => ({ ...q, type: 'concept' }));
+    function addItineraryItem() {
+      const time = document.getElementById('itinTime').value || '09:00';
+      const title = document.getElementById('itinTitle').value.trim();
+      const note = document.getElementById('itinNote').value.trim();
+      const mapUrl = document.getElementById('itinMap').value.trim();
+      if (!title) { alert('請輸入地點或活動名稱'); return; }
+
+      tripRef.child(`itinerary/day_${currentDay}`).push({
+        time, title, note, mapUrl,
+        by: appData.members[currentUserIndex]
+      });
+      document.getElementById('itinTitle').value = '';
+      document.getElementById('itinNote').value = '';
+      document.getElementById('itinMap').value = '';
+    }
+
+    function deleteItineraryItem(key) {
+      tripRef.child(`itinerary/day_${currentDay}/${key}`).remove();
+    }
+
+    function renderItinerary() {
+      const box = document.getElementById('itineraryList');
+      const dayObj = appData.itinerary[`day_${currentDay}`] || {};
+      const items = Object.entries(dayObj).map(([id, val]) => ({ id, ...val }))
+        .sort((a, b) => a.time.localeCompare(b.time));
+
+      if (items.length === 0) {
+        box.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm bg-white rounded-2xl border border-dashed border-slate-200">Day ${currentDay} 還沒有安排行程，從上方新增吧！</div>`;
+        return;
+      }
+
+      box.innerHTML = items.map(item => `
+        <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex items-start gap-3">
+          <div class="bg-blue-50 text-blue-700 font-bold text-xs px-2.5 py-1.5 rounded-xl shrink-0 mt-0.5">
+            ${escapeHtml(item.time)}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="font-bold text-slate-800 text-sm break-words">${escapeHtml(item.title)}</div>
+            ${item.note ? `<div class="text-xs text-slate-500 mt-1">${escapeHtml(item.note)}</div>` : ''}
+            <div class="flex items-center gap-3 mt-2">
+              <span class="text-[11px] text-slate-400">由 ${escapeHtml(item.by || '')} 新增</span>
+              ${item.mapUrl ? `<a href="${escapeHtml(item.mapUrl)}" target="_blank" class="text-xs text-blue-600 font-medium underline">📍 開啟地圖</a>` : ''}
+            </div>
+          </div>
+          <button onclick="deleteItineraryItem('${item.id}')" class="text-slate-300 hover:text-red-500 text-sm px-1">✕</button>
+        </div>
+      `).join('');
+    }
+
+    // ==================== 想去景點功能 ====================
+    function addSpot() {
+      const category = document.getElementById('spotCategory').value;
+      const name = document.getElementById('spotName').value.trim();
+      const note = document.getElementById('spotNote').value.trim();
+      const mapUrl = document.getElementById('spotMap').value.trim();
+      if (!name) { alert('請輸入店名或景點名稱'); return; }
+
+      tripRef.child('spots').push({
+        category, name, note, mapUrl,
+        by: appData.members[currentUserIndex],
+        votes: { [currentUserIndex]: true }
+      });
+      document.getElementById('spotName').value = '';
+      document.getElementById('spotNote').value = '';
+      document.getElementById('spotMap').value = '';
+    }
+
+    function toggleVote(spotId) {
+      const spot = appData.spots[spotId];
+      if (!spot) return;
+      const hasVoted = spot.votes && spot.votes[currentUserIndex];
+      tripRef.child(`spots/${spotId}/votes/${currentUserIndex}`).set(hasVoted ? null : true);
+    }
+
+    function moveSpotToDay(spotId) {
+      const spot = appData.spots[spotId];
+      if (!spot) return;
+      tripRef.child(`itinerary/day_${currentDay}`).push({
+        time: '12:00',
+        title: `${spot.category.split(' ')[0]} ${spot.name}`,
+        note: spot.note || '',
+        mapUrl: spot.mapUrl || '',
+        by: appData.members[currentUserIndex]
+      });
+      alert(`已將「${spot.name}」加入 Day ${currentDay} 行程！`);
+    }
+
+    function deleteSpot(spotId) {
+      tripRef.child(`spots/${spotId}`).remove();
+    }
+
+    function setSpotFilter(cat) {
+      spotFilter = cat;
+      document.querySelectorAll('.spot-filter-btn').forEach(btn => {
+        if (btn.id === `filter-${cat}`) {
+          btn.className = 'spot-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-slate-800 text-white';
+        } else {
+          btn.className = 'spot-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200';
         }
+      });
+      renderSpots();
+    }
 
-        function App() {
-            const [view, setView] = useState('home'); 
-            const [subject, setSubject] = useState(null); 
-            const [selectedUnits, setSelectedUnits] = useState([]);
-            const [mode, setMode] = useState(null);
-            const [questionList, setQuestionList] = useState([]);
-            const [currentIndex, setCurrentIndex] = useState(0);
-            const [feedback, setFeedback] = useState(null);
-            
-            const [currentSpelling, setCurrentSpelling] = useState([]);
-            const [availableLetters, setAvailableLetters] = useState([]);
+    function renderSpots() {
+      const box = document.getElementById('spotsList');
+      let list = Object.entries(appData.spots).map(([id, val]) => ({ id, ...val })).reverse();
+      if (spotFilter !== 'ALL') {
+        list = list.filter(s => s.category === spotFilter);
+      }
 
-            const speak = (text, langCode) => {
-                const utterance = new SpeechSynthesisUtterance(text);
-                utterance.lang = langCode;
-                utterance.rate = 0.85; 
-                window.speechSynthesis.speak(utterance);
-            };
+      if (list.length === 0) {
+        box.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm bg-white rounded-2xl border border-dashed border-slate-200">目前還沒有景點紀錄，快把想吃的店放進來吧！</div>`;
+        return;
+      }
 
-            const toggleUnit = (unit) => {
-                setSelectedUnits(prev => prev.includes(unit) ? prev.filter(u => u !== unit) : [...prev, unit]);
-            };
+      box.innerHTML = list.map(s => {
+        const votesObj = s.votes || {};
+        const voterNames = Object.keys(votesObj).filter(k => votesObj[k]).map(idx => appData.members[idx] || '');
+        const iVoted = !!votesObj[currentUserIndex];
 
-            const selectAllUnits = () => {
-                if (selectedUnits.length === 4) setSelectedUnits([]);
-                else setSelectedUnits([1, 2, 3, 4]);
-            };
+        return `
+          <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="inline-block text-[11px] bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-md mr-1">${escapeHtml(s.category)}</span>
+                <span class="font-bold text-slate-800 text-sm">${escapeHtml(s.name)}</span>
+              </div>
+              <button onclick="deleteSpot('${s.id}')" class="text-slate-300 hover:text-red-500 text-sm">✕</button>
+            </div>
+            ${s.note ? `<div class="text-xs text-slate-500">${escapeHtml(s.note)}</div>` : ''}
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-50">
+              <div class="flex items-center gap-2">
+                <button onclick="toggleVote('${s.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+                  iVoted ? 'bg-rose-50 border-rose-200 text-rose-600' : 'bg-slate-50 border-slate-200 text-slate-500'
+                }">
+                  ❤️ ${voterNames.length} ${voterNames.length > 0 ? `(${voterNames.join('、')})` : ''}
+                </button>
+                ${s.mapUrl ? `<a href="${escapeHtml(s.mapUrl)}" target="_blank" class="text-xs text-blue-600 font-medium underline">地圖</a>` : ''}
+              </div>
+              <button onclick="moveSpotToDay('${s.id}')" class="text-xs bg-blue-50 text-blue-600 font-semibold px-2.5 py-1 rounded-lg active:scale-95">
+                + 排入 Day ${currentDay}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
 
-            const startGame = (selectedMode) => {
-                if (selectedUnits.length === 0) { alert('請至少選擇一個單元！'); return; }
-                setMode(selectedMode);
-                let compiledList = [];
+    // ==================== 記帳與分帳功能 ====================
+    function updateRate() {
+      const r = parseFloat(document.getElementById('rateInput').value);
+      if (r > 0) {
+        tripRef.child('rateTwdToMop').set(r);
+        previewConverted();
+      }
+    }
 
-                selectedUnits.forEach(unit => {
-                    const data = syllabus[subject][unit];
-                    if (subject === 'math') {
-                        if (selectedMode === 'math_numbers') {
-                            data.numbers.forEach(n => compiledList.push({ q: n, type: 'number' }));
-                        } else if (selectedMode === 'math_concepts') {
-                            compiledList.push(...generateDynamicMathConcepts(unit));
-                        }
-                    } else {
-                        if (selectedMode.includes('reading') || selectedMode === 'pic_to_word' || selectedMode === 'audio_to_word') {
-                            data.reading.forEach(w => compiledList.push({ w, type: 'word' }));
-                        } else if (selectedMode.includes('writing') || selectedMode === 'dictation' || selectedMode === 'spelling') {
-                            data.writing.forEach(w => compiledList.push({ w, type: 'word' }));
-                        } else if (selectedMode.includes('sentence')) {
-                            data.sentences.forEach(s => compiledList.push({ s, type: 'sentence' }));
-                        }
-                    }
-                });
+    function previewConverted() {
+      const cur = document.getElementById('expCurrency').value;
+      const amt = parseFloat(document.getElementById('expAmount').value) || 0;
+      const rate = appData.rateTwdToMop || 0.2455;
+      const box = document.getElementById('convertPreview');
+      if (cur === 'TWD') {
+        box.textContent = `折合：MOP ${(amt * rate).toFixed(2)}`;
+      } else {
+        box.textContent = `折合：NT$ ${(amt / rate).toFixed(0)}`;
+      }
+    }
 
-                compiledList = compiledList.sort(() => Math.random() - 0.5);
-                setQuestionList(compiledList);
-                setCurrentIndex(0);
-                setView('play');
-            };
+    function addExpense() {
+      const title = document.getElementById('expTitle').value.trim();
+      const currency = document.getElementById('expCurrency').value;
+      const amount = parseFloat(document.getElementById('expAmount').value);
+      const payer = parseInt(document.getElementById('expPayer').value, 10);
+      const splitWith = Array.from(document.querySelectorAll('.split-chk:checked')).map(el => parseInt(el.value, 10));
 
-            const generateOptions = (correctAnswer, type) => {
-                let pool = [];
-                selectedUnits.forEach(unit => {
-                    if (type === 'word') {
-                        pool = pool.concat(syllabus[subject][unit].reading).concat(syllabus[subject][unit].writing);
-                    } else if (type === 'number') {
-                        pool = pool.concat(syllabus[subject][unit].numbers);
-                    }
-                });
-                
-                let options = new Set([correctAnswer]);
-                while(options.size < 3 && pool.length > 2) {
-                    const randomChoice = pool[Math.floor(Math.random() * pool.length)];
-                    options.add(randomChoice);
-                }
-                return Array.from(options).sort(() => Math.random() - 0.5);
-            };
+      if (!title) { alert('請輸入消費項目'); return; }
+      if (!amount || amount <= 0) { alert('請輸入正確金額'); return; }
+      if (splitWith.length === 0) { alert('請至少勾選一位分攤對象'); return; }
 
-            const handleAnswer = (selected, correct) => {
-                if (selected === correct) {
-                    setFeedback('correct');
-                    setTimeout(() => {
-                        setFeedback(null);
-                        if (currentIndex < questionList.length - 1) setCurrentIndex(prev => prev + 1);
-                        else setView('done');
-                    }, 1000);
-                } else {
-                    setFeedback('wrong');
-                    setTimeout(() => setFeedback(null), 1000);
-                }
-            };
+      tripRef.child('expenses').push({
+        title, currency, amount, payer, splitWith,
+        createdAt: Date.now()
+      });
+      document.getElementById('expTitle').value = '';
+      document.getElementById('expAmount').value = '';
+      previewConverted();
+    }
 
-            const handleLetterClick = (item) => {
-                const currentQ = questionList[currentIndex];
-                if (currentSpelling.length < currentQ.w.length) {
-                    const newSpelling = [...currentSpelling, item];
-                    setCurrentSpelling(newSpelling);
-                    setAvailableLetters(prev => prev.map(l => l.id === item.id ? {...l, used: true} : l));
-                    if (newSpelling.length === currentQ.w.length) {
-                        const spelledWord = newSpelling.map(l => l.char).join('');
-                        if (spelledWord === currentQ.w) { handleAnswer(spelledWord, currentQ.w); } 
-                        else { setFeedback('wrong'); setTimeout(() => setFeedback(null), 1000); }
-                    }
-                }
-            };
+    function deleteExpense(id) {
+      tripRef.child(`expenses/${id}`).remove();
+    }
 
-            const handleRemoveLetter = (indexToRemove) => {
-                const itemToRemove = currentSpelling[indexToRemove];
-                if (!itemToRemove) return;
-                const newSpelling = [...currentSpelling];
-                newSpelling.splice(indexToRemove, 1);
-                setCurrentSpelling(newSpelling);
-                setAvailableLetters(prev => prev.map(l => l.id === itemToRemove.id ? {...l, used: false} : l));
-            };
+    function renderExpenses() {
+      const rate = appData.rateTwdToMop || 0.2455;
+      const list = Object.entries(appData.expenses).map(([id, val]) => ({ id, ...val })).reverse();
 
-            const handleClearSpelling = () => {
-                setCurrentSpelling([]);
-                setAvailableLetters(prev => prev.map(l => ({...l, used: false})));
-            };
+      let totalMopVal = 0;
+      // 淨收支（正數＝別人該還他錢，負數＝他該給別人錢），統一以 MOP 計算
+      const netMop = [0, 0, 0];
 
-            useEffect(() => {
-                if (view === 'play' && questionList.length > 0) {
-                    const currentQ = questionList[currentIndex];
-                    const lang = subject === 'english' ? 'en-US' : 'zh-HK';
-                    
-                    if (mode === 'audio_to_word' || mode === 'dictation' || mode === 'spelling') {
-                        setTimeout(() => speak(currentQ.w, lang), 300);
-                    } else if (mode === 'math_numbers') {
-                        setTimeout(() => speak(currentQ.q.toString(), lang), 300);
-                    }
+      list.forEach(e => {
+        const mopAmt = e.currency === 'TWD' ? (e.amount * rate) : e.amount;
+        totalMopVal += mopAmt;
 
-                    if (mode === 'spelling') {
-                        setCurrentSpelling([]);
-                        const letters = currentQ.w.split('').map((char, index) => ({ char, id: index, used: false })).sort(() => Math.random() - 0.5);
-                        setAvailableLetters(letters);
-                    }
-                }
-            }, [currentIndex, view, mode, questionList, subject]);
+        const payerIdx = e.payer || 0;
+        const splits = (e.splitWith && e.splitWith.length > 0) ? e.splitWith : [0, 1, 2];
+        const perPerson = mopAmt / splits.length;
 
-            if (view === 'home') {
-                return (
-                    <div className="min-h-screen flex flex-col items-center justify-center p-4">
-                        <h1 className="text-4xl font-bold text-green-600 mb-8 drop-shadow-md">🌟 綜合學習樂園 🌟</h1>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <button onClick={() => { setSubject('chinese'); setView('setup'); }} className="card-hover bg-red-100 p-8 rounded-3xl border-4 border-red-300 shadow-lg flex flex-col items-center">
-                                <span className="text-6xl mb-4">📕</span><span className="text-2xl font-bold text-red-700">中文科</span>
-                            </button>
-                            <button onClick={() => { setSubject('english'); setView('setup'); }} className="card-hover bg-blue-100 p-8 rounded-3xl border-4 border-blue-300 shadow-lg flex flex-col items-center">
-                                <span className="text-6xl mb-4">📘</span><span className="text-2xl font-bold text-blue-700">英文科</span>
-                            </button>
-                            <button onClick={() => { setSubject('math'); setView('setup'); }} className="card-hover bg-yellow-100 p-8 rounded-3xl border-4 border-yellow-400 shadow-lg flex flex-col items-center">
-                                <span className="text-6xl mb-4">🧮</span><span className="text-2xl font-bold text-yellow-700">數學科</span>
-                            </button>
-                        </div>
-                    </div>
-                );
-            }
+        netMop[payerIdx] += mopAmt;
+        splits.forEach(sIdx => {
+          if (netMop[sIdx] !== undefined) netMop[sIdx] -= perPerson;
+        });
+      });
 
-            if (view === 'setup') {
-                return (
-                    <div className="min-h-screen flex flex-col items-center p-6">
-                        <button onClick={() => setView('home')} className="self-start text-gray-500 hover:text-gray-800 text-lg mb-4">◀ 返回主選單</button>
-                        <h2 className="text-3xl font-bold mb-6 text-gray-700">第一步：選擇溫習範圍</h2>
-                        
-                        <div className="flex gap-4 mb-4">
-                            {[1, 2, 3, 4].map(u => (
-                                <button key={u} onClick={() => toggleUnit(u)} className={`px-6 py-3 rounded-xl font-bold text-lg border-4 transition-all ${selectedUnits.includes(u) ? 'bg-green-400 border-green-600 text-white' : 'bg-white border-gray-300 text-gray-400'}`}>單元 {u}</button>
-                            ))}
-                        </div>
-                        <button onClick={selectAllUnits} className="mb-10 px-6 py-2 bg-purple-100 text-purple-700 rounded-full font-bold shadow hover:bg-purple-200">
-                            {selectedUnits.length === 4 ? '取消全選' : '全選所有單元'}
-                        </button>
+      document.getElementById('totalMop').textContent = `MOP ${totalMopVal.toFixed(1)}`;
+      document.getElementById('totalTwd').textContent = `NT$ ${Math.round(totalMopVal / rate).toLocaleString()}`;
 
-                        <h2 className="text-3xl font-bold mb-6 text-gray-700">第二步：選擇溫習模式</h2>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-2xl">
-                            {subject === 'chinese' && (
-                                <>
-                                    <button onClick={() => startGame('pic_to_word')} className="bg-orange-100 p-4 rounded-2xl font-bold text-orange-700 shadow border-2 border-orange-200 text-xl hover:bg-orange-200">👀 看圖配字</button>
-                                    <button onClick={() => startGame('audio_to_word')} className="bg-orange-100 p-4 rounded-2xl font-bold text-orange-700 shadow border-2 border-orange-200 text-xl hover:bg-orange-200">👂 聽音配字</button>
-                                    <button onClick={() => startGame('dictation')} className="bg-orange-100 p-4 rounded-2xl font-bold text-orange-700 shadow border-2 border-orange-200 text-xl hover:bg-orange-200">✍️ 紙筆默寫</button>
-                                    <button onClick={() => startGame('sentence')} className="bg-orange-100 p-4 rounded-2xl font-bold text-orange-700 shadow border-2 border-orange-200 text-xl hover:bg-orange-200">🗣️ 認讀句子</button>
-                                </>
-                            )}
-                            {subject === 'english' && (
-                                <>
-                                    <button onClick={() => startGame('pic_to_word')} className="bg-sky-100 p-4 rounded-2xl font-bold text-sky-700 shadow border-2 border-sky-200 text-xl hover:bg-sky-200">👀 看圖認字</button>
-                                    <button onClick={() => startGame('audio_to_word')} className="bg-sky-100 p-4 rounded-2xl font-bold text-sky-700 shadow border-2 border-sky-200 text-xl hover:bg-sky-200">👂 聽音配字</button>
-                                    <button onClick={() => startGame('spelling')} className="bg-sky-100 p-4 rounded-2xl font-bold text-sky-700 shadow border-2 border-sky-200 text-xl hover:bg-sky-200">🔤 選字拼寫</button>
-                                    <button onClick={() => startGame('dictation')} className="bg-sky-100 p-4 rounded-2xl font-bold text-sky-700 shadow border-2 border-sky-200 text-xl hover:bg-sky-200">✍️ 紙筆默寫</button>
-                                    <button onClick={() => startGame('sentence')} className="bg-sky-100 p-4 rounded-2xl font-bold text-sky-700 shadow border-2 border-sky-200 text-xl hover:bg-sky-200">🗣️️ 認讀句子</button>
-                                </>
-                            )}
-                            {subject === 'math' && (
-                                <>
-                                    <button onClick={() => startGame('math_numbers')} className="bg-yellow-100 p-4 rounded-2xl font-bold text-yellow-700 shadow border-2 border-yellow-200 text-xl hover:bg-yellow-200">🔢 聽音認數字</button>
-                                    <button onClick={() => startGame('math_concepts')} className="bg-yellow-100 p-4 rounded-2xl font-bold text-yellow-700 shadow border-2 border-yellow-200 text-xl hover:bg-yellow-200">🧠 概念小測驗</button>
-                                </>
-                            )}
-                        </div>
-                    </div>
-                );
-            }
+      // 計算最簡轉帳路徑
+      const debtors = [];
+      const creditors = [];
+      netMop.forEach((bal, idx) => {
+        if (bal < -0.05) debtors.push({ idx, amt: -bal });
+        else if (bal > 0.05) creditors.push({ idx, amt: bal });
+      });
 
-            if (view === 'done') {
-                return (
-                    <div className="min-h-screen flex flex-col items-center justify-center p-4">
-                        <div className="text-8xl mb-4">🏆</div><h1 className="text-4xl font-bold text-green-600 mb-8">太棒了！溫習完成！</h1>
-                        <button onClick={() => setView('setup')} className="bg-blue-500 text-white px-8 py-4 rounded-full font-bold text-2xl shadow-lg hover:bg-blue-600">再玩一次</button>
-                    </div>
-                );
-            }
+      const settlements = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const pay = Math.min(debtors[i].amt, creditors[j].amt);
+        settlements.push({
+          from: appData.members[debtors[i].idx],
+          to: appData.members[creditors[j].idx],
+          mop: pay
+        });
+        debtors[i].amt -= pay;
+        creditors[j].amt -= pay;
+        if (debtors[i].amt < 0.05) i++;
+        if (creditors[j].amt < 0.05) j++;
+      }
 
-            const currentQ = questionList[currentIndex];
-            const lang = subject === 'english' ? 'en-US' : 'zh-HK';
+      const settleBox = document.getElementById('settlementBox');
+      if (settlements.length === 0) {
+        settleBox.innerHTML = `<div class="text-slate-400 text-xs">目前帳目已平，無需互相轉帳。</div>`;
+      } else {
+        settleBox.innerHTML = settlements.map(s => `
+          <div class="flex items-center justify-between bg-amber-50 border border-amber-200/70 px-3 py-2 rounded-xl">
+            <span class="font-medium text-slate-700">
+              <strong class="text-rose-600">${escapeHtml(s.from)}</strong> ➔ 給 <strong class="text-emerald-700">${escapeHtml(s.to)}</strong>
+            </span>
+            <span class="font-bold text-slate-900">MOP ${s.mop.toFixed(1)}</span>
+          </div>
+        `).join('');
+      }
 
-            return (
-                <div className="min-h-screen flex flex-col items-center p-6 relative">
-                    <div className="w-full max-w-3xl flex justify-between items-center mb-8">
-                        <button onClick={() => setView('setup')} className="text-gray-500 font-bold">✖ 離開遊戲</button>
-                        <div className="text-lg font-bold text-gray-400">進度: {currentIndex + 1} / {questionList.length}</div>
-                    </div>
+      // 消費列表
+      const expBox = document.getElementById('expensesList');
+      if (list.length === 0) {
+        expBox.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm bg-white rounded-2xl border border-dashed border-slate-200">還沒有記帳紀錄</div>`;
+        return;
+      }
 
-                    {feedback === 'correct' && <div className="absolute top-1/3 text-8xl z-10 animate-bounce">✅</div>}
-                    {feedback === 'wrong' && <div className="absolute top-1/3 text-8xl z-10 animate-shake">❌</div>}
+      expBox.innerHTML = list.map(e => {
+        const mopVal = e.currency === 'TWD' ? (e.amount * rate) : e.amount;
+        const origLabel = e.currency === 'TWD' ? `NT$ ${e.amount}` : `MOP ${e.amount}`;
+        const subLabel = e.currency === 'TWD' ? `≈ MOP ${mopVal.toFixed(1)}` : `≈ NT$ ${Math.round(e.amount / rate)}`;
+        const payerName = appData.members[e.payer] || '成員';
+        const splitNames = (e.splitWith || []).map(idx => appData.members[idx]).join('、');
 
-                    <div className="w-full max-w-xl bg-white p-10 rounded-3xl shadow-xl flex flex-col items-center border-4 border-dashed border-gray-200">
-                        
-                        {mode === 'pic_to_word' && (
-                            <>
-                                <div className="text-9xl mb-8">{getEmoji(currentQ.w)}</div>
-                                <div className="grid grid-cols-1 gap-4 w-full">
-                                    {generateOptions(currentQ.w, 'word').map((opt, i) => (
-                                        <button key={i} onClick={() => handleAnswer(opt, currentQ.w)} className="bg-blue-100 text-blue-800 py-4 text-3xl font-bold rounded-2xl hover:bg-blue-200">{opt}</button>
-                                    ))}
-                                </div>
-                            </>
-                        )}
+        return `
+          <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-slate-800 truncate">${escapeHtml(e.title)}</div>
+              <div class="text-xs text-slate-500 mt-0.5">
+                <span class="text-indigo-600 font-semibold">${escapeHtml(payerName)}</span> 先付 ・ 分攤：${escapeHtml(splitNames)}
+              </div>
+            </div>
+            <div class="text-right shrink-0 flex items-center gap-2">
+              <div>
+                <div class="font-bold text-sm text-slate-800">${origLabel}</div>
+                <div class="text-[11px] text-slate-400">${subLabel}</div>
+              </div>
+              <button onclick="deleteExpense('${e.id}')" class="text-slate-300 hover:text-red-500 text-sm pl-1">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
 
-                        {(mode === 'audio_to_word' || mode === 'math_numbers') && (
-                            <>
-                                <button onClick={() => speak(currentQ.w || currentQ.q.toString(), lang)} className="bg-green-100 text-green-700 p-8 rounded-full mb-8 hover:bg-green-200 shadow-inner">
-                                    <span className="text-7xl">🔊</span><p className="mt-2 font-bold">點擊發音</p>
-                                </button>
-                                <div className="grid grid-cols-1 gap-4 w-full">
-                                    {generateOptions(currentQ.w || currentQ.q, currentQ.w ? 'word' : 'number').map((opt, i) => (
-                                        <button key={i} onClick={() => handleAnswer(opt, currentQ.w || currentQ.q)} className="bg-blue-100 text-blue-800 py-4 text-3xl font-bold rounded-2xl hover:bg-blue-200">{opt}</button>
-                                    ))}
-                                </div>
-                            </>
-                        )}
-
-                        {mode === 'dictation' && (
-                            <>
-                                <button onClick={() => speak(currentQ.w, lang)} className="bg-purple-100 text-purple-700 p-8 rounded-full mb-8 hover:bg-purple-200">
-                                    <span className="text-6xl">🔊 聽音</span>
-                                </button>
-                                <div className="text-xl text-gray-500 mb-8 font-bold">請用紙筆寫下聽到的字，寫完再對答案</div>
-                                <div className="group relative w-full mb-8">
-                                    <div className="bg-gray-200 py-8 rounded-2xl flex justify-center items-center cursor-pointer group-hover:opacity-0 absolute inset-0 z-10 transition-opacity">
-                                        <span className="text-2xl font-bold text-gray-500">點擊查看答案</span>
-                                    </div>
-                                    <div className="bg-white border-4 border-green-300 py-8 rounded-2xl flex justify-center items-center text-5xl font-bold text-green-700">
-                                        {currentQ.w}
-                                    </div>
-                                </div>
-                                <button onClick={() => { if(currentIndex < questionList.length - 1) setCurrentIndex(p => p+1); else setView('done'); }} className="w-full bg-blue-500 text-white py-4 rounded-2xl font-bold text-2xl mt-4">下一題 ➔</button>
-                            </>
-                        )}
-
-                        {mode === 'spelling' && (
-                            <>
-                                <button onClick={() => speak(currentQ.w, lang)} className="bg-blue-100 text-blue-700 p-6 rounded-full mb-8 hover:bg-blue-200">
-                                    <span className="text-5xl">🔊 聽音</span>
-                                </button>
-                                
-                                <div className="flex gap-3 mb-10 justify-center flex-wrap">
-                                    {Array.from({ length: currentQ.w.length }).map((_, idx) => {
-                                        const item = currentSpelling[idx];
-                                        return (
-                                            <div key={idx} onClick={() => item && handleRemoveLetter(idx)} className={`w-14 h-16 border-b-4 text-5xl flex items-center justify-center font-bold text-blue-800 transition-colors ${item ? 'border-blue-500 cursor-pointer hover:bg-red-50' : 'border-gray-300'}`} title={item ? "點擊退回字母" : ""}>
-                                                {item ? item.char : ''}
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-
-                                <div className="flex flex-wrap gap-4 justify-center mb-6">
-                                    {availableLetters.map((item) => (
-                                        <button key={item.id} disabled={item.used} onClick={() => handleLetterClick(item)} className={`w-16 h-16 text-4xl font-bold rounded-2xl shadow-md transition-all ${item.used ? 'bg-gray-100 text-gray-300 scale-95' : 'bg-sky-100 text-sky-800 hover:bg-sky-200 hover:-translate-y-1 border-2 border-sky-300'}`}>
-                                            {item.char}
-                                        </button>
-                                    ))}
-                                </div>
-
-                                {currentSpelling.length > 0 && (
-                                    <button onClick={handleClearSpelling} className="text-red-500 font-bold text-lg hover:bg-red-50 px-4 py-2 rounded-full transition-colors">🗑️ 全部清除</button>
-                                )}
-                            </>
-                        )}
-
-                        {mode === 'sentence' && (
-                            <>
-                                <div className="text-4xl md:text-5xl font-bold text-gray-800 text-center mb-8 leading-snug">{currentQ.s}</div>
-                                <div className="flex gap-4 w-full">
-                                    <button onClick={() => speak(currentQ.s, lang)} className="flex-1 bg-yellow-100 text-yellow-700 py-4 rounded-2xl font-bold text-2xl shadow hover:bg-yellow-200">🔊 朗讀</button>
-                                    <button onClick={() => { if(currentIndex < questionList.length - 1) setCurrentIndex(p => p+1); else setView('done'); }} className="flex-1 bg-green-500 text-white py-4 rounded-2xl font-bold text-2xl shadow hover:bg-green-600">下一題 ➔</button>
-                                </div>
-                            </>
-                        )}
-
-                        {mode === 'math_concepts' && (
-                            <>
-                                {currentQ.visualType === 'clock' && <ClockSVG hour={currentQ.visualData} />}
-                                {currentQ.visualType === 'emoji' && <EmojiVisual data={currentQ.visualData} />}
-                                
-                                <div className="text-3xl font-bold text-gray-800 text-center mb-8 leading-snug bg-blue-50 p-6 rounded-2xl w-full border-2 border-blue-200">
-                                    {currentQ.q}
-                                </div>
-                                <div className="flex gap-4 w-full mb-6">
-                                    <button onClick={() => speak(currentQ.q, lang)} className="flex-1 bg-yellow-100 text-yellow-700 py-2 rounded-2xl font-bold text-xl shadow hover:bg-yellow-200">🔊 讀出題目</button>
-                                </div>
-                                <div className="grid grid-cols-1 gap-4 w-full">
-                                    {currentQ.options.map((opt, i) => (
-                                        <button key={i} onClick={() => handleAnswer(opt, currentQ.a)} className="bg-orange-100 text-orange-800 py-4 text-3xl font-bold rounded-2xl hover:bg-orange-200 shadow">
-                                            {opt}
-                                        </button>
-                                    ))}
-                                </div>
-                            </>
-                        )}
-
-                    </div>
-                </div>
-            );
-        }
-
-        const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<App />);
-    </script>
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+  </script>
 </body>
 </html>

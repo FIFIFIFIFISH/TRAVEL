@@ -5,20 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>三日質感旅行手帳・即時同步</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Firebase Compat SDK -->
+  <!-- Firebase Compat SDK (無地區限制，全球穩定連線) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <!-- 內建離線文字辨識引擎 Tesseract.js (免 API Key，澳門/全球皆可用) -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --bg-oat: #F7F5F2;
-      --card-cream: #FFFFFF;
       --morandi-blue: #768A96;
       --morandi-blue-dark: #5E727E;
       --morandi-rose: #C69B9E;
       --morandi-sage: #8AA396;
-      --morandi-taupe: #A89F96;
       --text-main: #4A4947;
       --text-sub: #8A8682;
     }
@@ -101,33 +97,37 @@
       <div id="itineraryList" class="space-y-3"></div>
     </section>
 
-    <!-- ==================== 2. 截圖必買清單 (內建 OCR 辨識) ==================== -->
+    <!-- ==================== 2. 清晰截圖必買清單 ==================== -->
     <section id="sec-shopping" class="space-y-4 hidden">
       <div class="bg-white p-4 rounded-3xl shadow-[0_2px_12px_rgba(74,73,71,0.04)] border border-[#EDE8E2] space-y-3">
         <div class="flex items-center justify-between">
-          <h3 class="font-bold text-sm text-[#A8767A] tracking-wide">🛍️ 新增想買好物（支援截圖自動抓字）</h3>
+          <h3 class="font-bold text-sm text-[#A8767A] tracking-wide">🛍️ 新增想買好物（清晰截圖同步）</h3>
         </div>
 
         <!-- 圖片上傳區 -->
         <label for="shopImageInput" class="flex flex-col items-center justify-center w-full py-4 px-3 border-2 border-dashed border-[#DFD7CE] rounded-2xl bg-[#FAF8F5] hover:bg-[#F4F0EA] cursor-pointer transition">
           <div id="uploadPlaceholder" class="text-center space-y-1">
             <div class="text-2xl">🖼️</div>
-            <div class="text-xs font-semibold text-[#6E6A66]">點擊上傳商品截圖（自動辨識文字資訊）</div>
-            <div class="text-[11px] text-[#A39E98]">支援小紅書 / 網購 / 藥妝價格截圖</div>
+            <div class="text-xs font-semibold text-[#6E6A66]">點擊上傳購物截圖（三人即時同步查看）</div>
+            <div class="text-[11px] text-[#A39E98]">保留高清晰度，上傳後點擊圖片可全螢幕放大</div>
           </div>
           <div id="previewWrapper" class="hidden w-full flex flex-col items-center gap-2">
-            <img id="shopImagePreview" src="" alt="預覽圖" class="max-h-40 rounded-xl object-contain shadow-sm border border-[#E6E0D8]" />
-            <span id="ocrStatusBadge" class="text-xs px-3 py-1 rounded-full bg-[#EFECE7] text-[#5E727E] font-medium">準備辨識...</span>
+            <img id="shopImagePreview" src="" alt="預覽圖" class="max-h-48 rounded-xl object-contain shadow-sm border border-[#E6E0D8]" />
+            <span id="imgStatusBadge" class="text-xs px-3 py-1 rounded-full bg-[#E5EFEA] text-[#5C7A6B] font-medium">✓ 高清截圖已準備就緒</span>
           </div>
           <input id="shopImageInput" type="file" accept="image/*" class="hidden" onchange="handleShopImageUpload(event)" />
         </label>
 
-        <!-- 自動提取與可編輯欄位 -->
+        <!-- 乾淨手動填寫欄位 -->
         <div class="space-y-2.5">
-          <input id="shopName" type="text" placeholder="商品名稱（上傳截圖會自動填入，亦可手動輸入）*"
-            class="w-full bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm text-[#4A4947] placeholder-[#B5AFA9] focus:outline-none focus:border-[#C69B9E]" />
-          <textarea id="shopExtractedText" rows="2" placeholder="截圖提取資訊 / 價格 / 購買地點備註"
-            class="w-full bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-xs text-[#5E5B57] placeholder-[#B5AFA9] focus:outline-none focus:border-[#C69B9E]"></textarea>
+          <div class="grid grid-cols-3 gap-2">
+            <input id="shopName" type="text" placeholder="商品名稱 *"
+              class="col-span-2 bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm text-[#4A4947] placeholder-[#B5AFA9] focus:outline-none focus:border-[#C69B9E]" />
+            <input id="shopPrice" type="text" placeholder="參考價格"
+              class="col-span-1 bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm text-[#4A4947] placeholder-[#B5AFA9] focus:outline-none focus:border-[#C69B9E]" />
+          </div>
+          <input id="shopNote" type="text" placeholder="購買地點 / 色號規格 / 備註（選填）"
+            class="w-full bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-xs text-[#5E5B57] placeholder-[#B5AFA9] focus:outline-none focus:border-[#C69B9E]" />
         </div>
 
         <div class="flex gap-2">
@@ -142,7 +142,7 @@
 
       <!-- 狀態篩選 -->
       <div class="flex items-center justify-between px-1">
-        <span class="text-xs font-bold text-[#8A8682]">共用必買清單（點擊圖片可放大）</span>
+        <span class="text-xs font-bold text-[#8A8682]">共用必買清單（點圖片可放大看字）</span>
         <div class="flex gap-1.5">
           <button onclick="setShopFilter('ALL')" id="sfilter-ALL" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#768A96] text-white">全部</button>
           <button onclick="setShopFilter('TODO')" id="sfilter-TODO" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white text-[#8A8682] border border-[#E6E0D8]">未買</button>
@@ -259,8 +259,9 @@
   </div>
 
   <!-- 圖片放大檢視燈箱 -->
-  <div id="imageLightbox" onclick="closeLightbox()" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4">
-    <img id="lightboxImg" src="" alt="放大預覽" class="max-w-full max-h-[85vh] rounded-2xl shadow-2xl object-contain" />
+  <div id="imageLightbox" onclick="closeLightbox()" class="fixed inset-0 bg-black/85 z-50 hidden flex flex-col items-center justify-center p-4">
+    <img id="lightboxImg" src="" alt="放大預覽" class="max-w-full max-h-[82vh] rounded-2xl shadow-2xl object-contain" />
+    <span class="text-white/75 text-xs mt-3 bg-white/10 px-3 py-1 rounded-full">點擊畫面任意處關閉</span>
   </div>
 
   <script>
@@ -289,7 +290,7 @@
     let appData = {
       title: '🌿 姊妹三日小旅行',
       members: ['旅伴 A', '旅伴 B', '旅伴 C'],
-      daysCount: 3, // 預設 3 日旅程
+      daysCount: 3,
       rateTwdToMop: 0.2455,
       itinerary: {},
       shopping: {},
@@ -493,59 +494,25 @@
       `).join('');
     }
 
-    // ==================== 2. 截圖必買清單 & 內建 OCR ====================
+    // ==================== 2. 高清截圖必買清單 ====================
     async function handleShopImageUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
 
       document.getElementById('uploadPlaceholder').classList.add('hidden');
       document.getElementById('previewWrapper').classList.remove('hidden');
-      const statusBadge = document.getElementById('ocrStatusBadge');
-      statusBadge.textContent = '⏳ 正在壓縮圖片並辨識文字...';
-      statusBadge.className = 'text-xs px-3 py-1 rounded-full bg-[#F3E9DC] text-[#9C7A54] font-medium';
+      const statusBadge = document.getElementById('imgStatusBadge');
+      statusBadge.textContent = '⏳ 正在處理高畫質圖片...';
 
       try {
-        // 1. 壓縮圖片以便順利存入 Firebase 並快速同步給三人
-        const compressedDataUrl = await compressImage(file, 720, 0.72);
+        // 保留高解析度 (最大寬度 1200px, 畫質 0.85) 確保放大時截圖文字依然清晰
+        const compressedDataUrl = await compressImage(file, 1200, 0.85);
         pendingCompressedImage = compressedDataUrl;
         document.getElementById('shopImagePreview').src = compressedDataUrl;
-
-        // 2. 使用內建 Tesseract.js 進行離線文字提取 (支援繁體中文 + 英文)
-        const result = await Tesseract.recognize(compressedDataUrl, 'chi_tra+eng', {
-          logger: m => {
-            if (m.status === 'recognizing text') {
-              const pct = Math.round((m.progress || 0) * 100);
-              statusBadge.textContent = `🔍 正在提取截圖資訊 ${pct}%...`;
-            }
-          }
-        });
-
-        const rawText = (result.data.text || '').trim();
-        const cleanLines = rawText
-          .split('\n')
-          .map(l => l.replace(/\s+/g, ' ').trim())
-          .filter(l => l.length >= 2);
-
-        if (cleanLines.length > 0) {
-          // 第一行有效文字自動填入商品名稱（若目前為空）
-          const nameInput = document.getElementById('shopName');
-          if (!nameInput.value.trim()) {
-            nameInput.value = cleanLines[0].slice(0, 32);
-          }
-          // 其餘辨識出的關鍵資訊填入備註欄
-          const detailInput = document.getElementById('shopExtractedText');
-          const summaryText = cleanLines.slice(0, 6).join(' / ');
-          detailInput.value = summaryText;
-
-          statusBadge.textContent = '✅ 已自動提取截圖文字（可自由修改）';
-          statusBadge.className = 'text-xs px-3 py-1 rounded-full bg-[#E5EFEA] text-[#5C7A6B] font-medium';
-        } else {
-          statusBadge.textContent = '🖼️ 圖片已載入（未偵測到清晰文字，可手動填寫）';
-          statusBadge.className = 'text-xs px-3 py-1 rounded-full bg-[#EFECE7] text-[#5E727E] font-medium';
-        }
+        statusBadge.textContent = '✓ 高清截圖已就緒（填入名稱後按同步即可）';
       } catch (err) {
         console.error(err);
-        statusBadge.textContent = '🖼️ 圖片已載入（請手動輸入商品資訊）';
+        statusBadge.textContent = '⚠️ 圖片載入失敗，請重試';
       }
     }
 
@@ -580,22 +547,26 @@
       pendingCompressedImage = '';
       document.getElementById('shopImageInput').value = '';
       document.getElementById('shopName').value = '';
-      document.getElementById('shopExtractedText').value = '';
+      document.getElementById('shopPrice').value = '';
+      document.getElementById('shopNote').value = '';
       document.getElementById('uploadPlaceholder').classList.remove('hidden');
       document.getElementById('previewWrapper').classList.add('hidden');
     }
 
     function addShopItem() {
       const name = document.getElementById('shopName').value.trim();
-      const info = document.getElementById('shopExtractedText').value.trim();
+      const price = document.getElementById('shopPrice').value.trim();
+      const note = document.getElementById('shopNote').value.trim();
+
       if (!name && !pendingCompressedImage) {
         alert('請上傳截圖或輸入商品名稱');
         return;
       }
 
       tripRef.child('shopping').push({
-        name: name || '未命名好物截圖',
-        info,
+        name: name || '購物截圖',
+        price,
+        note,
         image: pendingCompressedImage || '',
         bought: false,
         by: appData.members[currentUserIndex],
@@ -638,13 +609,19 @@
         return;
       }
 
-      box.innerHTML = list.map(item => `
+      box.innerHTML = list.map(item => {
+        // 相容舊資料欄位 (info) 與新欄位 (price, note)
+        const displayNote = item.note || item.info || '';
+        return `
         <div class="bg-white p-3.5 rounded-3xl shadow-[0_2px_10px_rgba(74,73,71,0.03)] border border-[#EDE8E2] flex gap-3 ${item.bought ? 'opacity-65' : ''}">
           ${item.image ? `
-            <img src="${item.image}" alt="商品圖" onclick="openLightbox('${item.image}')"
-              class="w-20 h-24 rounded-2xl object-cover shrink-0 border border-[#EAE4DC] cursor-zoom-in bg-[#F9F7F4]" />
+            <div class="relative shrink-0">
+              <img src="${item.image}" alt="商品圖" onclick="openLightbox('${item.image}')"
+                class="w-24 h-28 rounded-2xl object-cover border border-[#EAE4DC] cursor-zoom-in bg-[#F9F7F4]" />
+              <span onclick="openLightbox('${item.image}')" class="absolute bottom-1 right-1 bg-black/50 text-white text-[10px] px-1.5 py-0.5 rounded-md pointer-events-none">🔍 放大</span>
+            </div>
           ` : `
-            <div class="w-20 h-24 rounded-2xl shrink-0 bg-[#F4F1EC] flex items-center justify-center text-xl text-[#B5AFA9]">🛍️</div>
+            <div class="w-24 h-28 rounded-2xl shrink-0 bg-[#F4F1EC] flex items-center justify-center text-2xl text-[#B5AFA9]">🛍️</div>
           `}
           <div class="flex-1 min-w-0 flex flex-col justify-between">
             <div>
@@ -654,7 +631,8 @@
                 </div>
                 <button onclick="deleteShopItem('${item.id}')" class="text-[#CFC8BF] hover:text-[#C69B9E] text-sm shrink-0">✕</button>
               </div>
-              ${item.info ? `<p class="text-xs text-[#7D7873] mt-1 line-clamp-3 leading-relaxed bg-[#FAF8F5] p-2 rounded-xl border border-[#F0EBE4]">${escapeHtml(item.info)}</p>` : ''}
+              ${item.price ? `<div class="inline-block mt-1 text-xs font-semibold text-[#A8767A] bg-[#F8ECEE] px-2 py-0.5 rounded-lg">💰 ${escapeHtml(item.price)}</div>` : ''}
+              ${displayNote ? `<p class="text-xs text-[#7D7873] mt-1.5 leading-relaxed bg-[#FAF8F5] p-2 rounded-xl border border-[#F0EBE4] break-words">${escapeHtml(displayNote)}</p>` : ''}
             </div>
             <div class="flex items-center justify-between mt-2 pt-1">
               <span class="text-[11px] text-[#B0AAA4]">${escapeHtml(item.by || '')} 想買</span>
@@ -668,7 +646,7 @@
             </div>
           </div>
         </div>
-      `).join('');
+      `}).join('');
     }
 
     function openLightbox(src) {

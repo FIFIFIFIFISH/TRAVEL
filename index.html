@@ -15,6 +15,7 @@
       --morandi-blue-dark: #5E727E;
       --morandi-rose: #C69B9E;
       --morandi-sage: #8AA396;
+      --morandi-amber: #C5A880;
       --text-main: #4A4947;
       --text-sub: #8A8682;
     }
@@ -28,6 +29,7 @@
     .btn-morandi-blue:active { background-color: var(--morandi-blue-dark); }
     .btn-morandi-rose { background-color: var(--morandi-rose); color: #fff; }
     .btn-morandi-sage { background-color: var(--morandi-sage); color: #fff; }
+    .btn-morandi-amber { background-color: var(--morandi-amber); color: #fff; }
     .tab-active {
       background-color: #EFECE7;
       color: #5E727E;
@@ -76,9 +78,13 @@
 
       <!-- 新增行程表單 -->
       <div class="bg-white p-4 rounded-3xl shadow-[0_2px_12px_rgba(74,73,71,0.04)] border border-[#EDE8E2] space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="font-bold text-sm text-[#5E727E] tracking-wide" id="currentDayLabel">Day 1 行程規劃</h3>
-          <button onclick="deleteCurrentDay()" id="delDayBtn" class="text-xs text-[#C69B9E] hover:text-[#A8767A] hidden">刪除此天</button>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="font-bold text-sm text-[#5E727E] tracking-wide" id="currentDayLabel">Day 1 行程規劃</h3>
+            <input id="dayDateInput" type="text" placeholder="填入日期 (如 2/13 六)" onchange="updateDayDate()"
+              class="text-xs bg-[#F9F7F4] border border-[#E6E0D8] rounded-xl px-2.5 py-1 text-[#5E727E] w-36 focus:outline-none focus:border-[#768A96]" />
+          </div>
+          <button onclick="deleteCurrentDay()" id="delDayBtn" class="text-xs text-[#C69B9E] hover:text-[#A8767A] hidden shrink-0">刪除此天</button>
         </div>
         <div class="grid grid-cols-3 gap-2">
           <input id="itinTime" type="time" value="10:00" class="col-span-1 bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm text-[#4A4947] focus:outline-none focus:border-[#768A96]" />
@@ -101,19 +107,19 @@
     <section id="sec-shopping" class="space-y-4 hidden">
       <div class="bg-white p-4 rounded-3xl shadow-[0_2px_12px_rgba(74,73,71,0.04)] border border-[#EDE8E2] space-y-3">
         <div class="flex items-center justify-between">
-          <h3 class="font-bold text-sm text-[#A8767A] tracking-wide">🛍️ 新增想買好物（清晰截圖同步）</h3>
+          <h3 class="font-bold text-sm text-[#A8767A] tracking-wide">🛍️ 新增想買好物（截圖同步）</h3>
         </div>
 
         <!-- 圖片上傳區 -->
         <label for="shopImageInput" class="flex flex-col items-center justify-center w-full py-4 px-3 border-2 border-dashed border-[#DFD7CE] rounded-2xl bg-[#FAF8F5] hover:bg-[#F4F0EA] cursor-pointer transition">
           <div id="uploadPlaceholder" class="text-center space-y-1">
             <div class="text-2xl">🖼️</div>
-            <div class="text-xs font-semibold text-[#6E6A66]">點擊上傳購物截圖（三人即時同步查看）</div>
-            <div class="text-[11px] text-[#A39E98]">保留高清晰度，上傳後點擊圖片可全螢幕放大</div>
+            <div class="text-xs font-semibold text-[#6E6A66]">點擊上傳購物截圖</div>
+            <div class="text-[11px] text-[#A39E98]">自動優化畫質加速載入，點擊縮圖可全螢幕放大</div>
           </div>
           <div id="previewWrapper" class="hidden w-full flex flex-col items-center gap-2">
             <img id="shopImagePreview" src="" alt="預覽圖" class="max-h-48 rounded-xl object-contain shadow-sm border border-[#E6E0D8]" />
-            <span id="imgStatusBadge" class="text-xs px-3 py-1 rounded-full bg-[#E5EFEA] text-[#5C7A6B] font-medium">✓ 高清截圖已準備就緒</span>
+            <span id="imgStatusBadge" class="text-xs px-3 py-1 rounded-full bg-[#E5EFEA] text-[#5C7A6B] font-medium">✓ 截圖已準備就緒</span>
           </div>
           <input id="shopImageInput" type="file" accept="image/*" class="hidden" onchange="handleShopImageUpload(event)" />
         </label>
@@ -126,8 +132,17 @@
             <input id="shopPrice" type="text" placeholder="參考價格"
               class="col-span-1 bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm text-[#4A4947] placeholder-[#B5AFA9] focus:outline-none focus:border-[#C69B9E]" />
           </div>
-          <input id="shopNote" type="text" placeholder="購買地點 / 色號規格 / 備註（選填）"
-            class="w-full bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-xs text-[#5E5B57] placeholder-[#B5AFA9] focus:outline-none focus:border-[#C69B9E]" />
+          <div class="grid grid-cols-3 gap-2">
+            <select id="shopCategory" class="col-span-1 bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-2.5 py-2 text-xs font-medium text-[#4A4947] focus:outline-none focus:border-[#C69B9E]">
+              <option value="藥妝保養">藥妝保養</option>
+              <option value="伴手禮">伴手禮</option>
+              <option value="服飾配件">服飾配件</option>
+              <option value="零食飲料">零食飲料</option>
+              <option value="其他">其他</option>
+            </select>
+            <input id="shopNote" type="text" placeholder="購買地點 / 色號規格 / 備註（選填）"
+              class="col-span-2 bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-xs text-[#5E5B57] placeholder-[#B5AFA9] focus:outline-none focus:border-[#C69B9E]" />
+          </div>
         </div>
 
         <div class="flex gap-2">
@@ -140,49 +155,77 @@
         </div>
       </div>
 
-      <!-- 狀態篩選 -->
-      <div class="flex items-center justify-between px-1">
-        <span class="text-xs font-bold text-[#8A8682]">共用必買清單（點圖片可放大看字）</span>
-        <div class="flex gap-1.5">
-          <button onclick="setShopFilter('ALL')" id="sfilter-ALL" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#768A96] text-white">全部</button>
-          <button onclick="setShopFilter('TODO')" id="sfilter-TODO" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white text-[#8A8682] border border-[#E6E0D8]">未買</button>
-          <button onclick="setShopFilter('DONE')" id="sfilter-DONE" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white text-[#8A8682] border border-[#E6E0D8]">已買到</button>
+      <!-- 狀態與分類篩選 -->
+      <div class="space-y-2 px-1">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-[#8A8682]">共用必買清單（點圖片可放大）</span>
+          <div class="flex gap-1.5">
+            <button onclick="setShopFilter('ALL')" id="sfilter-ALL" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#768A96] text-white">全部</button>
+            <button onclick="setShopFilter('TODO')" id="sfilter-TODO" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white text-[#8A8682] border border-[#E6E0D8]">未買</button>
+            <button onclick="setShopFilter('DONE')" id="sfilter-DONE" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white text-[#8A8682] border border-[#E6E0D8]">已買到</button>
+          </div>
         </div>
+        <div id="shopCategoryTabs" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
       </div>
 
       <div id="shoppingList" class="space-y-3"></div>
     </section>
 
-    <!-- ==================== 3. 記帳與分帳 ==================== -->
+    <!-- ==================== 3. 記帳與分帳（雙幣獨立記錄） ==================== -->
     <section id="sec-expenses" class="space-y-4 hidden">
-      <!-- 莫蘭迪鼠尾草綠匯率總覽卡 -->
+      <!-- 莫蘭迪鼠尾草綠雙幣總覽卡 -->
       <div class="bg-gradient-to-br from-[#7F988B] to-[#6B8477] text-white p-4 rounded-3xl shadow-sm">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-medium text-white/85">雙幣換算基準（可手動微調）</span>
-          <span class="text-[11px] bg-white/20 px-2.5 py-0.5 rounded-full">TWD ⇄ MOP</span>
+          <span class="text-sm font-bold text-white/95 tracking-wide">總洗費</span>
+          <span class="text-[11px] bg-white/20 px-2.5 py-0.5 rounded-full">匯率作參考</span>
         </div>
-        <div class="flex items-center gap-2 text-sm font-medium">
-          <span>1 台幣 (TWD) ＝</span>
+        <div class="flex items-center gap-2 text-xs font-medium bg-white/10 p-2 rounded-2xl">
+          <span>參考匯率：1 TWD ≈</span>
           <input id="rateInput" type="number" step="0.0001" value="0.2455" onchange="updateRate()"
-            class="w-24 bg-white/95 text-[#4A4947] rounded-xl px-2 py-1 text-center font-bold focus:outline-none" />
-          <span>澳門元 (MOP)</span>
+            class="w-20 bg-white/95 text-[#4A4947] rounded-xl px-1.5 py-0.5 text-center font-bold focus:outline-none" />
+          <span>MOP</span>
         </div>
         <div class="mt-3.5 pt-3 border-t border-white/20 grid grid-cols-2 gap-2 text-center">
           <div>
-            <div class="text-[11px] text-white/80">總花費（折合台幣）</div>
-            <div id="totalTwd" class="text-lg font-bold mt-0.5">NT$ 0</div>
+            <div class="text-[11px] text-white/80">台幣實際總花費</div>
+            <div id="totalTwdActual" class="text-lg font-bold mt-0.5">NT$ 0</div>
           </div>
           <div class="border-l border-white/20">
-            <div class="text-[11px] text-white/80">總花費（折合澳門元）</div>
-            <div id="totalMop" class="text-lg font-bold mt-0.5">MOP 0</div>
+            <div class="text-[11px] text-white/80">澳門元實際總花費</div>
+            <div id="totalMopActual" class="text-lg font-bold mt-0.5">MOP 0</div>
           </div>
+        </div>
+        <div id="totalRefSummary" class="mt-2.5 text-center text-[11px] text-white/80 bg-black/10 py-1 px-2 rounded-xl">
+          參考折合總計：約 NT$ 0（或約 MOP 0）
         </div>
       </div>
 
-      <!-- 結算建議卡片 -->
-      <div class="bg-white p-4 rounded-3xl shadow-[0_2px_12px_rgba(74,73,71,0.04)] border border-[#EDE8E2]">
-        <h3 class="font-bold text-sm text-[#5E727E] mb-2.5">💰 自動分帳結算（統一以澳門元 MOP 計算）</h3>
-        <div id="settlementBox" class="space-y-2 text-sm"></div>
+      <!-- 雙幣獨立結算建議卡片 -->
+      <div class="bg-white p-4 rounded-3xl shadow-[0_2px_12px_rgba(74,73,71,0.04)] border border-[#EDE8E2] space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-sm text-[#5E727E]">💰 分幣別自動結算</h3>
+          <span class="text-[11px] text-[#A39E98]">最後可依當時匯率各自核對</span>
+        </div>
+
+        <!-- 台幣結算區 -->
+        <div class="space-y-1.5">
+          <div class="text-xs font-bold text-[#768A96] flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-[#768A96]"></span>
+            <span>台幣 (TWD) 結算</span>
+          </div>
+          <div id="settlementBoxTwd" class="space-y-1.5 text-sm"></div>
+        </div>
+
+        <div class="border-t border-dashed border-[#E6E0D8]"></div>
+
+        <!-- 澳門元結算區 -->
+        <div class="space-y-1.5">
+          <div class="text-xs font-bold text-[#5C7A6B] flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-[#8AA396]"></span>
+            <span>澳門元 (MOP) 結算</span>
+          </div>
+          <div id="settlementBoxMop" class="space-y-1.5 text-sm"></div>
+        </div>
       </div>
 
       <!-- 新增消費表單 -->
@@ -196,7 +239,7 @@
           </select>
           <input id="expAmount" type="number" step="0.01" oninput="previewConverted()" placeholder="輸入金額 *" class="col-span-2 bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm font-bold text-[#4A4947] placeholder-[#B5AFA9] focus:outline-none focus:border-[#8AA396]" />
         </div>
-        <div id="convertPreview" class="text-xs text-[#8A8682] pl-1">折合：MOP 0.00</div>
+        <div id="convertPreview" class="text-xs text-[#8A8682] pl-1">參考折合：約 MOP 0.00（僅供參考）</div>
 
         <div class="grid grid-cols-2 gap-2 pt-1">
           <div>
@@ -221,20 +264,85 @@
       </div>
     </section>
 
+    <!-- ==================== 4. 提議投票 ==================== -->
+    <section id="sec-proposals" class="space-y-4 hidden">
+      <div class="bg-white p-4 rounded-3xl shadow-[0_2px_12px_rgba(74,73,71,0.04)] border border-[#EDE8E2] space-y-3">
+        <h3 class="font-bold text-sm text-[#9C7A54] tracking-wide">🗳️ 發起新提議（要不要去／食／做）</h3>
+
+        <!-- 圖片上傳區 -->
+        <label for="propImageInput" class="flex flex-col items-center justify-center w-full py-3.5 px-3 border-2 border-dashed border-[#DFD7CE] rounded-2xl bg-[#FAF8F5] hover:bg-[#F4F0EA] cursor-pointer transition">
+          <div id="propUploadPlaceholder" class="text-center space-y-1">
+            <div class="text-xl">📸</div>
+            <div class="text-xs font-semibold text-[#6E6A66]">點擊上傳參考圖片（選填）</div>
+          </div>
+          <div id="propPreviewWrapper" class="hidden w-full flex flex-col items-center gap-2">
+            <img id="propImagePreview" src="" alt="提議預覽圖" class="max-h-44 rounded-xl object-contain shadow-sm border border-[#E6E0D8]" />
+            <span id="propImgStatusBadge" class="text-xs px-3 py-1 rounded-full bg-[#E5EFEA] text-[#5C7A6B] font-medium">✓ 圖片已就緒</span>
+          </div>
+          <input id="propImageInput" type="file" accept="image/*" class="hidden" onchange="handlePropImageUpload(event)" />
+        </label>
+
+        <div class="space-y-2.5">
+          <input id="propTitle" type="text" placeholder="提議內容（例如：要去〇〇夜市嗎？／想食這間？）*"
+            class="w-full bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm text-[#4A4947] placeholder-[#B5AFA9] focus:outline-none focus:border-[#C5A880]" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="propNote" type="text" placeholder="備註 / 原因（選填）"
+              class="bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-xs text-[#5E5B57] placeholder-[#B5AFA9] focus:outline-none focus:border-[#C5A880]" />
+            <input id="propLink" type="url" placeholder="連結（地圖/IG/食記）"
+              class="bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-xs text-[#5E5B57] placeholder-[#B5AFA9] focus:outline-none focus:border-[#C5A880]" />
+          </div>
+
+          <!-- 匿名 / 開名選擇 -->
+          <div class="flex items-center justify-between bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2">
+            <span class="text-xs text-[#8A8682] font-medium">投票方式：</span>
+            <div class="flex gap-3 text-xs text-[#4A4947]">
+              <label class="inline-flex items-center gap-1 cursor-pointer">
+                <input type="radio" name="propMode" value="open" checked class="accent-[#C5A880]" />
+                <span>開名投票</span>
+              </label>
+              <label class="inline-flex items-center gap-1 cursor-pointer">
+                <input type="radio" name="propMode" value="anon" class="accent-[#C5A880]" />
+                <span>匿名投票</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <button onclick="resetPropForm()" type="button" class="px-4 py-2.5 rounded-2xl bg-[#F2EFEA] text-[#8A8682] text-xs font-medium">
+            清除
+          </button>
+          <button onclick="addProposal()" type="button" class="flex-1 btn-morandi-amber font-medium py-2.5 rounded-2xl text-sm shadow-sm active:scale-[0.99] transition tracking-wide">
+            ＋ 發起提議給大家投
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between px-1">
+        <span class="text-xs font-bold text-[#8A8682]">大家嘅提議（點一下即可投票 / 改票）</span>
+      </div>
+
+      <div id="proposalsList" class="space-y-3"></div>
+    </section>
+
   </main>
 
-  <!-- 底部導覽列 -->
+  <!-- 底部導覽列（4格） -->
   <nav class="fixed bottom-0 inset-x-0 bg-[#FDFCFA]/95 backdrop-blur-sm border-t border-[#EAE5DF] z-30 pb-safe">
-    <div class="max-w-xl mx-auto grid grid-cols-3 p-1.5 gap-1.5">
-      <button onclick="switchMainTab('itinerary')" id="nav-itinerary" class="tab-active flex flex-col items-center justify-center py-2 rounded-2xl text-xs font-bold transition">
+    <div class="max-w-xl mx-auto grid grid-cols-4 p-1.5 gap-1">
+      <button onclick="switchMainTab('itinerary')" id="nav-itinerary" class="tab-active flex flex-col items-center justify-center py-2 rounded-2xl text-[11px] font-bold transition">
         <span class="text-base mb-0.5">🗓️</span>
         <span>每日行程</span>
       </button>
-      <button onclick="switchMainTab('shopping')" id="nav-shopping" class="text-[#8A8682] flex flex-col items-center justify-center py-2 rounded-2xl text-xs font-bold transition">
+      <button onclick="switchMainTab('shopping')" id="nav-shopping" class="text-[#8A8682] flex flex-col items-center justify-center py-2 rounded-2xl text-[11px] font-bold transition">
         <span class="text-base mb-0.5">🛍️</span>
         <span>必買清單</span>
       </button>
-      <button onclick="switchMainTab('expenses')" id="nav-expenses" class="text-[#8A8682] flex flex-col items-center justify-center py-2 rounded-2xl text-xs font-bold transition">
+      <button onclick="switchMainTab('proposals')" id="nav-proposals" class="text-[#8A8682] flex flex-col items-center justify-center py-2 rounded-2xl text-[11px] font-bold transition">
+        <span class="text-base mb-0.5">🗳️</span>
+        <span>提議投票</span>
+      </button>
+      <button onclick="switchMainTab('expenses')" id="nav-expenses" class="text-[#8A8682] flex flex-col items-center justify-center py-2 rounded-2xl text-[11px] font-bold transition">
         <span class="text-base mb-0.5">💸</span>
         <span>記帳分帳</span>
       </button>
@@ -254,6 +362,18 @@
       <div class="flex gap-2 pt-2">
         <button onclick="closeMemberModal()" class="flex-1 py-2.5 rounded-2xl bg-[#F2EFEA] text-[#8A8682] text-sm font-medium">取消</button>
         <button onclick="saveMembers()" class="flex-1 py-2.5 rounded-2xl btn-morandi-blue text-sm font-semibold">儲存同步</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通用編輯彈窗 -->
+  <div id="editModal" class="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-3.5 shadow-xl border border-[#EDE8E2] max-h-[90vh] overflow-y-auto">
+      <h3 id="editModalTitle" class="font-bold text-base text-[#4A4947]">編輯項目</h3>
+      <div id="editModalBody" class="space-y-2.5"></div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeEditModal()" class="flex-1 py-2.5 rounded-2xl bg-[#F2EFEA] text-[#8A8682] text-sm font-medium">取消</button>
+        <button onclick="saveEditModal()" class="flex-1 py-2.5 rounded-2xl btn-morandi-blue text-sm font-semibold">儲存修改</button>
       </div>
     </div>
   </div>
@@ -281,20 +401,27 @@
     const db = firebase.database();
     const tripRef = db.ref('morandi_trip_3days_v1');
 
+    const SHOP_CATEGORIES = ['全部分類', '藥妝保養', '伴手禮', '服飾配件', '零食飲料', '其他'];
+
     // 本地狀態
     let currentUserIndex = parseInt(localStorage.getItem('trip_user_idx') || '0', 10);
     let currentDay = 1;
     let shopFilter = 'ALL';
+    let shopCatFilter = '全部分類';
     let pendingCompressedImage = '';
+    let pendingPropImage = '';
+    let currentEditContext = null;
 
     let appData = {
       title: '🌿 姊妹三日小旅行',
       members: ['旅伴 A', '旅伴 B', '旅伴 C'],
       daysCount: 3,
+      dayDates: {},
       rateTwdToMop: 0.2455,
       itinerary: {},
       shopping: {},
-      expenses: {}
+      expenses: {},
+      proposals: {}
     };
 
     // 監聽連線狀態
@@ -317,10 +444,12 @@
           title: val.title || '🌿 姊妹三日小旅行',
           members: val.members || ['旅伴 A', '旅伴 B', '旅伴 C'],
           daysCount: val.daysCount || 3,
+          dayDates: val.dayDates || {},
           rateTwdToMop: val.rateTwdToMop || 0.2455,
           itinerary: val.itinerary || {},
           shopping: val.shopping || {},
-          expenses: val.expenses || {}
+          expenses: val.expenses || {},
+          proposals: val.proposals || {}
         };
       } else {
         tripRef.set(appData);
@@ -329,12 +458,18 @@
     });
 
     function renderAll() {
-      document.getElementById('tripTitleInput').value = appData.title;
-      document.getElementById('rateInput').value = appData.rateTwdToMop;
+      const activeId = document.activeElement ? document.activeElement.id : '';
+      if (activeId !== 'tripTitleInput') {
+        document.getElementById('tripTitleInput').value = appData.title;
+      }
+      if (activeId !== 'rateInput') {
+        document.getElementById('rateInput').value = appData.rateTwdToMop;
+      }
       renderMembers();
       renderDays();
       renderItinerary();
       renderShopping();
+      renderProposals();
       renderExpenses();
     }
 
@@ -370,6 +505,7 @@
       currentUserIndex = idx;
       localStorage.setItem('trip_user_idx', idx);
       renderMembers();
+      renderProposals();
     }
 
     function openMemberModal() {
@@ -393,7 +529,7 @@
 
     // 主分頁切換
     function switchMainTab(tab) {
-      ['itinerary', 'shopping', 'expenses'].forEach(t => {
+      ['itinerary', 'shopping', 'proposals', 'expenses'].forEach(t => {
         document.getElementById(`sec-${t}`).classList.toggle('hidden', t !== tab);
         const nav = document.getElementById(`nav-${t}`);
         if (t === tab) {
@@ -406,116 +542,7 @@
       });
     }
 
-    // ==================== 1. 每日行程 ====================
-    function renderDays() {
-      if (currentDay > appData.daysCount) currentDay = appData.daysCount;
-      const tabs = document.getElementById('dayTabs');
-      let html = '';
-      for (let d = 1; d <= appData.daysCount; d++) {
-        html += `<button onclick="selectDay(${d})" class="shrink-0 px-4 py-1.5 rounded-full text-xs font-bold transition ${
-          currentDay === d ? 'bg-[#768A96] text-white shadow-sm' : 'bg-white text-[#8A8682] border border-[#E6E0D8]'
-        }">Day ${d}</button>`;
-      }
-      tabs.innerHTML = html;
-      document.getElementById('currentDayLabel').textContent = `Day ${currentDay} 行程規劃`;
-      document.getElementById('delDayBtn').classList.toggle('hidden', appData.daysCount <= 1);
-    }
-
-    function selectDay(d) {
-      currentDay = d;
-      renderDays();
-      renderItinerary();
-    }
-
-    function addDay() {
-      const next = appData.daysCount + 1;
-      tripRef.child('daysCount').set(next);
-      currentDay = next;
-    }
-
-    function deleteCurrentDay() {
-      if (appData.daysCount <= 1) return;
-      if (!confirm(`確定要刪除 Day ${currentDay} 嗎？`)) return;
-      const updates = {};
-      for (let d = currentDay; d < appData.daysCount; d++) {
-        updates[`itinerary/day_${d}`] = appData.itinerary[`day_${d + 1}`] || null;
-      }
-      updates[`itinerary/day_${appData.daysCount}`] = null;
-      updates['daysCount'] = appData.daysCount - 1;
-      tripRef.update(updates);
-    }
-
-    function addItineraryItem() {
-      const time = document.getElementById('itinTime').value || '10:00';
-      const title = document.getElementById('itinTitle').value.trim();
-      const note = document.getElementById('itinNote').value.trim();
-      const mapUrl = document.getElementById('itinMap').value.trim();
-      if (!title) { alert('請輸入地點或活動名稱'); return; }
-
-      tripRef.child(`itinerary/day_${currentDay}`).push({
-        time, title, note, mapUrl,
-        by: appData.members[currentUserIndex]
-      });
-      document.getElementById('itinTitle').value = '';
-      document.getElementById('itinNote').value = '';
-      document.getElementById('itinMap').value = '';
-    }
-
-    function deleteItineraryItem(key) {
-      tripRef.child(`itinerary/day_${currentDay}/${key}`).remove();
-    }
-
-    function renderItinerary() {
-      const box = document.getElementById('itineraryList');
-      const dayObj = appData.itinerary[`day_${currentDay}`] || {};
-      const items = Object.entries(dayObj).map(([id, val]) => ({ id, ...val }))
-        .sort((a, b) => a.time.localeCompare(b.time));
-
-      if (items.length === 0) {
-        box.innerHTML = `<div class="text-center py-10 text-[#A39E98] text-xs bg-white/70 rounded-3xl border border-dashed border-[#DFD8CF]">Day ${currentDay} 還沒有安排行程，從上方新增吧 ✨</div>`;
-        return;
-      }
-
-      box.innerHTML = items.map(item => `
-        <div class="bg-white p-4 rounded-3xl shadow-[0_2px_10px_rgba(74,73,71,0.03)] border border-[#EDE8E2] flex items-start gap-3">
-          <div class="bg-[#EEF2F4] text-[#5E727E] font-bold text-xs px-2.5 py-1.5 rounded-2xl shrink-0 mt-0.5">
-            ${escapeHtml(item.time)}
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="font-bold text-[#4A4947] text-sm break-words">${escapeHtml(item.title)}</div>
-            ${item.note ? `<div class="text-xs text-[#8A8682] mt-1 leading-relaxed">${escapeHtml(item.note)}</div>` : ''}
-            <div class="flex items-center gap-3 mt-2">
-              <span class="text-[11px] text-[#B0AAA4]">由 ${escapeHtml(item.by || '')} 新增</span>
-              ${item.mapUrl ? `<a href="${escapeHtml(item.mapUrl)}" target="_blank" class="text-xs text-[#768A96] font-semibold underline">開啟地圖 ↗</a>` : ''}
-            </div>
-          </div>
-          <button onclick="deleteItineraryItem('${item.id}')" class="text-[#CFC8BF] hover:text-[#C69B9E] text-sm px-1">✕</button>
-        </div>
-      `).join('');
-    }
-
-    // ==================== 2. 高清截圖必買清單 ====================
-    async function handleShopImageUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      document.getElementById('uploadPlaceholder').classList.add('hidden');
-      document.getElementById('previewWrapper').classList.remove('hidden');
-      const statusBadge = document.getElementById('imgStatusBadge');
-      statusBadge.textContent = '⏳ 正在處理高畫質圖片...';
-
-      try {
-        // 保留高解析度 (最大寬度 1200px, 畫質 0.85) 確保放大時截圖文字依然清晰
-        const compressedDataUrl = await compressImage(file, 1200, 0.85);
-        pendingCompressedImage = compressedDataUrl;
-        document.getElementById('shopImagePreview').src = compressedDataUrl;
-        statusBadge.textContent = '✓ 高清截圖已就緒（填入名稱後按同步即可）';
-      } catch (err) {
-        console.error(err);
-        statusBadge.textContent = '⚠️ 圖片載入失敗，請重試';
-      }
-    }
-
+    // ==================== 共用圖片壓縮 ====================
     function compressImage(file, maxWidth, quality) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -543,12 +570,158 @@
       });
     }
 
+    function openLightboxSrc(src) {
+      if (!src) return;
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('imageLightbox').classList.remove('hidden');
+    }
+
+    function openLightboxById(id) {
+      const item = appData.shopping[id];
+      if (item && item.image) openLightboxSrc(item.image);
+    }
+
+    function openPropLightboxById(id) {
+      const item = appData.proposals[id];
+      if (item && item.image) openLightboxSrc(item.image);
+    }
+
+    function closeLightbox() {
+      document.getElementById('imageLightbox').classList.add('hidden');
+    }
+
+    // ==================== 1. 每日行程 ====================
+    function renderDays() {
+      if (currentDay > appData.daysCount) currentDay = appData.daysCount;
+      const tabs = document.getElementById('dayTabs');
+      let html = '';
+      for (let d = 1; d <= appData.daysCount; d++) {
+        const dDate = (appData.dayDates && appData.dayDates[`day_${d}`]) || '';
+        html += `<button onclick="selectDay(${d})" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
+          currentDay === d ? 'bg-[#768A96] text-white shadow-sm' : 'bg-white text-[#8A8682] border border-[#E6E0D8]'
+        }">Day ${d}${dDate ? ` · ${escapeHtml(dDate)}` : ''}</button>`;
+      }
+      tabs.innerHTML = html;
+      document.getElementById('currentDayLabel').textContent = `Day ${currentDay} 行程規劃`;
+      const activeId = document.activeElement ? document.activeElement.id : '';
+      if (activeId !== 'dayDateInput') {
+        document.getElementById('dayDateInput').value = (appData.dayDates && appData.dayDates[`day_${currentDay}`]) || '';
+      }
+      document.getElementById('delDayBtn').classList.toggle('hidden', appData.daysCount <= 1);
+    }
+
+    function updateDayDate() {
+      const val = document.getElementById('dayDateInput').value.trim();
+      tripRef.child(`dayDates/day_${currentDay}`).set(val);
+    }
+
+    function selectDay(d) {
+      currentDay = d;
+      renderDays();
+      renderItinerary();
+    }
+
+    function addDay() {
+      const next = appData.daysCount + 1;
+      tripRef.child('daysCount').set(next);
+      currentDay = next;
+    }
+
+    function deleteCurrentDay() {
+      if (appData.daysCount <= 1) return;
+      if (!confirm(`確定要刪除 Day ${currentDay} 嗎？`)) return;
+      const updates = {};
+      for (let d = currentDay; d < appData.daysCount; d++) {
+        updates[`itinerary/day_${d}`] = appData.itinerary[`day_${d + 1}`] || null;
+        updates[`dayDates/day_${d}`] = (appData.dayDates && appData.dayDates[`day_${d + 1}`]) || null;
+      }
+      updates[`itinerary/day_${appData.daysCount}`] = null;
+      updates[`dayDates/day_${appData.daysCount}`] = null;
+      updates['daysCount'] = appData.daysCount - 1;
+      tripRef.update(updates);
+    }
+
+    function addItineraryItem() {
+      const time = document.getElementById('itinTime').value || '10:00';
+      const title = document.getElementById('itinTitle').value.trim();
+      const note = document.getElementById('itinNote').value.trim();
+      const mapUrl = document.getElementById('itinMap').value.trim();
+      if (!title) { alert('請輸入地點或活動名稱'); return; }
+
+      tripRef.child(`itinerary/day_${currentDay}`).push({
+        time, title, note, mapUrl,
+        by: appData.members[currentUserIndex]
+      });
+      document.getElementById('itinTitle').value = '';
+      document.getElementById('itinNote').value = '';
+      document.getElementById('itinMap').value = '';
+    }
+
+    function deleteItineraryItem(key) {
+      if (!confirm('確定要刪除這筆行程嗎？')) return;
+      tripRef.child(`itinerary/day_${currentDay}/${key}`).remove();
+    }
+
+    function renderItinerary() {
+      const box = document.getElementById('itineraryList');
+      const dayObj = appData.itinerary[`day_${currentDay}`] || {};
+      const items = Object.entries(dayObj).map(([id, val]) => ({ id, ...val }))
+        .sort((a, b) => a.time.localeCompare(b.time));
+
+      if (items.length === 0) {
+        box.innerHTML = `<div class="text-center py-10 text-[#A39E98] text-xs bg-white/70 rounded-3xl border border-dashed border-[#DFD8CF]">Day ${currentDay} 還沒有安排行程，從上方新增吧 ✨</div>`;
+        return;
+      }
+
+      box.innerHTML = items.map(item => `
+        <div class="bg-white p-4 rounded-3xl shadow-[0_2px_10px_rgba(74,73,71,0.03)] border border-[#EDE8E2] flex items-start gap-3">
+          <div class="bg-[#EEF2F4] text-[#5E727E] font-bold text-xs px-2.5 py-1.5 rounded-2xl shrink-0 mt-0.5">
+            ${escapeHtml(item.time)}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="font-bold text-[#4A4947] text-sm break-words">${escapeHtml(item.title)}</div>
+            ${item.note ? `<div class="text-xs text-[#8A8682] mt-1 leading-relaxed">${escapeHtml(item.note)}</div>` : ''}
+            <div class="flex items-center gap-3 mt-2">
+              <span class="text-[11px] text-[#B0AAA4]">由 ${escapeHtml(item.by || '')} 新增</span>
+              ${item.mapUrl ? `<a href="${escapeHtml(item.mapUrl)}" target="_blank" class="text-xs text-[#768A96] font-semibold underline">開啟地圖 ↗</a>` : ''}
+            </div>
+          </div>
+          <div class="flex flex-col gap-1 shrink-0">
+            <button onclick="openEditItinerary('${item.id}')" class="text-[#768A96] hover:text-[#5E727E] text-xs px-1.5 py-0.5 rounded-lg bg-[#F4F1EC]" title="編輯">✎</button>
+            <button onclick="deleteItineraryItem('${item.id}')" class="text-[#CFC8BF] hover:text-[#C69B9E] text-sm px-1.5" title="刪除">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== 2. 高清截圖必買清單 ====================
+    async function handleShopImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      document.getElementById('uploadPlaceholder').classList.add('hidden');
+      document.getElementById('previewWrapper').classList.remove('hidden');
+      const statusBadge = document.getElementById('imgStatusBadge');
+      statusBadge.textContent = '⏳ 正在優化圖片載入速度...';
+
+      try {
+        const compressedDataUrl = await compressImage(file, 900, 0.75);
+        pendingCompressedImage = compressedDataUrl;
+        document.getElementById('shopImagePreview').src = compressedDataUrl;
+        statusBadge.textContent = '✓ 截圖已就緒（填入名稱後按同步即可）';
+      } catch (err) {
+        console.error(err);
+        statusBadge.textContent = '⚠️ 圖片載入失敗，請重試';
+      }
+    }
+
     function resetShopForm() {
       pendingCompressedImage = '';
       document.getElementById('shopImageInput').value = '';
       document.getElementById('shopName').value = '';
       document.getElementById('shopPrice').value = '';
       document.getElementById('shopNote').value = '';
+      document.getElementById('shopCategory').value = '藥妝保養';
       document.getElementById('uploadPlaceholder').classList.remove('hidden');
       document.getElementById('previewWrapper').classList.add('hidden');
     }
@@ -556,6 +729,7 @@
     function addShopItem() {
       const name = document.getElementById('shopName').value.trim();
       const price = document.getElementById('shopPrice').value.trim();
+      const category = document.getElementById('shopCategory').value;
       const note = document.getElementById('shopNote').value.trim();
 
       if (!name && !pendingCompressedImage) {
@@ -566,6 +740,7 @@
       tripRef.child('shopping').push({
         name: name || '購物截圖',
         price,
+        category,
         note,
         image: pendingCompressedImage || '',
         bought: false,
@@ -582,6 +757,7 @@
     }
 
     function deleteShopItem(id) {
+      if (!confirm('確定要刪除這項必買好物嗎？')) return;
       tripRef.child(`shopping/${id}`).remove();
     }
 
@@ -598,27 +774,44 @@
       renderShopping();
     }
 
+    function setShopCatFilter(cat) {
+      shopCatFilter = cat;
+      renderShopping();
+    }
+
     function renderShopping() {
+      const catTabs = document.getElementById('shopCategoryTabs');
+      catTabs.innerHTML = SHOP_CATEGORIES.map(cat => `
+        <button onclick="setShopCatFilter('${cat}')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium transition ${
+          shopCatFilter === cat
+            ? 'bg-[#C69B9E] text-white'
+            : 'bg-white text-[#8A8682] border border-[#E6E0D8]'
+        }">${cat}</button>
+      `).join('');
+
       const box = document.getElementById('shoppingList');
       let list = Object.entries(appData.shopping).map(([id, val]) => ({ id, ...val })).reverse();
       if (shopFilter === 'TODO') list = list.filter(i => !i.bought);
       if (shopFilter === 'DONE') list = list.filter(i => i.bought);
+      if (shopCatFilter !== '全部分類') {
+        list = list.filter(i => (i.category || '其他') === shopCatFilter);
+      }
 
       if (list.length === 0) {
-        box.innerHTML = `<div class="text-center py-10 text-[#A39E98] text-xs bg-white/70 rounded-3xl border border-dashed border-[#DFD8CF]">還沒有必買清單，上傳截圖一起分享戰利品目標吧 🛍️</div>`;
+        box.innerHTML = `<div class="text-center py-10 text-[#A39E98] text-xs bg-white/70 rounded-3xl border border-dashed border-[#DFD8CF]">目前沒有符合條件的必買好物 🛍️</div>`;
         return;
       }
 
       box.innerHTML = list.map(item => {
-        // 相容舊資料欄位 (info) 與新欄位 (price, note)
         const displayNote = item.note || item.info || '';
+        const catLabel = item.category || '其他';
         return `
         <div class="bg-white p-3.5 rounded-3xl shadow-[0_2px_10px_rgba(74,73,71,0.03)] border border-[#EDE8E2] flex gap-3 ${item.bought ? 'opacity-65' : ''}">
           ${item.image ? `
             <div class="relative shrink-0">
-              <img src="${item.image}" alt="商品圖" onclick="openLightbox('${item.image}')"
+              <img src="${item.image}" alt="商品圖" data-id="${item.id}" onclick="openLightboxById(this.dataset.id)"
                 class="w-24 h-28 rounded-2xl object-cover border border-[#EAE4DC] cursor-zoom-in bg-[#F9F7F4]" />
-              <span onclick="openLightbox('${item.image}')" class="absolute bottom-1 right-1 bg-black/50 text-white text-[10px] px-1.5 py-0.5 rounded-md pointer-events-none">🔍 放大</span>
+              <span class="absolute bottom-1 right-1 bg-black/50 text-white text-[10px] px-1.5 py-0.5 rounded-md pointer-events-none">🔍 放大</span>
             </div>
           ` : `
             <div class="w-24 h-28 rounded-2xl shrink-0 bg-[#F4F1EC] flex items-center justify-center text-2xl text-[#B5AFA9]">🛍️</div>
@@ -629,9 +822,15 @@
                 <div class="font-bold text-sm text-[#4A4947] break-words ${item.bought ? 'line-through text-[#9A9590]' : ''}">
                   ${escapeHtml(item.name)}
                 </div>
-                <button onclick="deleteShopItem('${item.id}')" class="text-[#CFC8BF] hover:text-[#C69B9E] text-sm shrink-0">✕</button>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="openEditShopping('${item.id}')" class="text-[#768A96] hover:text-[#5E727E] text-xs px-1.5 py-0.5 rounded-lg bg-[#F4F1EC]" title="編輯">✎</button>
+                  <button onclick="deleteShopItem('${item.id}')" class="text-[#CFC8BF] hover:text-[#C69B9E] text-sm px-1" title="刪除">✕</button>
+                </div>
               </div>
-              ${item.price ? `<div class="inline-block mt-1 text-xs font-semibold text-[#A8767A] bg-[#F8ECEE] px-2 py-0.5 rounded-lg">💰 ${escapeHtml(item.price)}</div>` : ''}
+              <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                <span class="text-[10px] font-medium text-[#768A96] bg-[#EEF2F4] px-2 py-0.5 rounded-lg">${escapeHtml(catLabel)}</span>
+                ${item.price ? `<span class="text-[11px] font-semibold text-[#A8767A] bg-[#F8ECEE] px-2 py-0.5 rounded-lg">💰 ${escapeHtml(item.price)}</span>` : ''}
+              </div>
               ${displayNote ? `<p class="text-xs text-[#7D7873] mt-1.5 leading-relaxed bg-[#FAF8F5] p-2 rounded-xl border border-[#F0EBE4] break-words">${escapeHtml(displayNote)}</p>` : ''}
             </div>
             <div class="flex items-center justify-between mt-2 pt-1">
@@ -649,16 +848,148 @@
       `}).join('');
     }
 
-    function openLightbox(src) {
-      document.getElementById('lightboxImg').src = src;
-      document.getElementById('imageLightbox').classList.remove('hidden');
+    // ==================== 3. 提議投票 ====================
+    async function handlePropImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      document.getElementById('propUploadPlaceholder').classList.add('hidden');
+      document.getElementById('propPreviewWrapper').classList.remove('hidden');
+      const statusBadge = document.getElementById('propImgStatusBadge');
+      statusBadge.textContent = '⏳ 處理圖片中...';
+
+      try {
+        const compressedDataUrl = await compressImage(file, 900, 0.75);
+        pendingPropImage = compressedDataUrl;
+        document.getElementById('propImagePreview').src = compressedDataUrl;
+        statusBadge.textContent = '✓ 圖片已就緒';
+      } catch (err) {
+        console.error(err);
+        statusBadge.textContent = '⚠️ 圖片載入失敗';
+      }
     }
 
-    function closeLightbox() {
-      document.getElementById('imageLightbox').classList.add('hidden');
+    function resetPropForm() {
+      pendingPropImage = '';
+      document.getElementById('propImageInput').value = '';
+      document.getElementById('propTitle').value = '';
+      document.getElementById('propNote').value = '';
+      document.getElementById('propLink').value = '';
+      document.querySelector('input[name="propMode"][value="open"]').checked = true;
+      document.getElementById('propUploadPlaceholder').classList.remove('hidden');
+      document.getElementById('propPreviewWrapper').classList.add('hidden');
     }
 
-    // ==================== 3. 記帳與分帳 ====================
+    function addProposal() {
+      const title = document.getElementById('propTitle').value.trim();
+      const note = document.getElementById('propNote').value.trim();
+      const link = document.getElementById('propLink').value.trim();
+      const modeEl = document.querySelector('input[name="propMode"]:checked');
+      const anonymous = modeEl ? modeEl.value === 'anon' : false;
+
+      if (!title && !pendingPropImage) {
+        alert('請輸入提議內容或上傳圖片');
+        return;
+      }
+
+      tripRef.child('proposals').push({
+        title: title || '圖片提議',
+        note,
+        link,
+        image: pendingPropImage || '',
+        anonymous,
+        by: anonymous ? '匿名' : appData.members[currentUserIndex],
+        votes: {},
+        createdAt: Date.now()
+      });
+      resetPropForm();
+    }
+
+    function voteProposal(id, choice) {
+      const item = appData.proposals[id];
+      if (!item) return;
+      const currentVote = (item.votes && item.votes[currentUserIndex]) || '';
+      const nextVote = currentVote === choice ? null : choice;
+      tripRef.child(`proposals/${id}/votes/${currentUserIndex}`).set(nextVote);
+    }
+
+    function deleteProposal(id) {
+      if (!confirm('確定要刪除這個提議嗎？')) return;
+      tripRef.child(`proposals/${id}`).remove();
+    }
+
+    function renderProposals() {
+      const box = document.getElementById('proposalsList');
+      const list = Object.entries(appData.proposals || {}).map(([id, val]) => ({ id, ...val })).reverse();
+
+      if (list.length === 0) {
+        box.innerHTML = `<div class="text-center py-10 text-[#A39E98] text-xs bg-white/70 rounded-3xl border border-dashed border-[#DFD8CF]">未有任何提議，快啲發起第一個俾大家投票吧 🗳️</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map(item => {
+        const votes = item.votes || {};
+        const yesIdxs = [];
+        const noIdxs = [];
+        [0, 1, 2].forEach(idx => {
+          if (votes[idx] === 'yes') yesIdxs.push(idx);
+          else if (votes[idx] === 'no') noIdxs.push(idx);
+        });
+        const myVote = votes[currentUserIndex] || '';
+        const yesNames = item.anonymous ? '' : yesIdxs.map(i => appData.members[i]).join('、');
+        const noNames = item.anonymous ? '' : noIdxs.map(i => appData.members[i]).join('、');
+
+        return `
+        <div class="bg-white p-4 rounded-3xl shadow-[0_2px_10px_rgba(74,73,71,0.03)] border border-[#EDE8E2] space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${item.anonymous ? 'bg-[#EFECE7] text-[#8A8682]' : 'bg-[#F5EFE6] text-[#9C7A54]'}">
+                  ${item.anonymous ? '匿名投票' : '開名投票'}
+                </span>
+                <span class="text-[11px] text-[#B0AAA4]">發起：${escapeHtml(item.by || (item.anonymous ? '匿名' : ''))}</span>
+              </div>
+              <div class="font-bold text-sm text-[#4A4947] break-words">${escapeHtml(item.title)}</div>
+              ${item.note ? `<p class="text-xs text-[#7D7873] mt-1 leading-relaxed">${escapeHtml(item.note)}</p>` : ''}
+              ${item.link ? `<a href="${escapeHtml(item.link)}" target="_blank" class="inline-block mt-1 text-xs text-[#768A96] font-semibold underline">查看參考連結 ↗</a>` : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="openEditProposal('${item.id}')" class="text-[#768A96] hover:text-[#5E727E] text-xs px-1.5 py-0.5 rounded-lg bg-[#F4F1EC]" title="編輯">✎</button>
+              <button onclick="deleteProposal('${item.id}')" class="text-[#CFC8BF] hover:text-[#C69B9E] text-sm px-1" title="刪除">✕</button>
+            </div>
+          </div>
+
+          ${item.image ? `
+            <div class="relative inline-block">
+              <img src="${item.image}" alt="提議圖" data-id="${item.id}" onclick="openPropLightboxById(this.dataset.id)"
+                class="max-h-52 w-full rounded-2xl object-cover border border-[#EAE4DC] cursor-zoom-in bg-[#F9F7F4]" />
+              <span class="absolute bottom-2 right-2 bg-black/50 text-white text-[10px] px-2 py-0.5 rounded-md pointer-events-none">🔍 點圖放大</span>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="voteProposal('${item.id}', 'yes')" class="py-2 px-3 rounded-2xl text-xs font-bold border transition flex flex-col items-center gap-0.5 ${
+              myVote === 'yes'
+                ? 'bg-[#8AA396] text-white border-[#8AA396] shadow-sm'
+                : 'bg-[#F4F8F6] text-[#5C7A6B] border-[#DCE6E0]'
+            }">
+              <span>👍 要去 / 想食 (${yesIdxs.length})</span>
+              ${!item.anonymous && yesNames ? `<span class="text-[10px] font-normal opacity-90">${escapeHtml(yesNames)}</span>` : ''}
+            </button>
+            <button onclick="voteProposal('${item.id}', 'no')" class="py-2 px-3 rounded-2xl text-xs font-bold border transition flex flex-col items-center gap-0.5 ${
+              myVote === 'no'
+                ? 'bg-[#C69B9E] text-white border-[#C69B9E] shadow-sm'
+                : 'bg-[#FAF3F4] text-[#A8767A] border-[#EAD4D7]'
+            }">
+              <span>🙅 不了 (${noIdxs.length})</span>
+              ${!item.anonymous && noNames ? `<span class="text-[10px] font-normal opacity-90">${escapeHtml(noNames)}</span>` : ''}
+            </button>
+          </div>
+        </div>
+      `}).join('');
+    }
+
+    // ==================== 4. 記帳與分帳（雙幣獨立結算） ====================
     function updateRate() {
       const r = parseFloat(document.getElementById('rateInput').value);
       if (r > 0) {
@@ -673,9 +1004,9 @@
       const rate = appData.rateTwdToMop || 0.2455;
       const box = document.getElementById('convertPreview');
       if (cur === 'TWD') {
-        box.textContent = `折合：MOP ${(amt * rate).toFixed(2)}`;
+        box.textContent = `參考折合：約 MOP ${(amt * rate).toFixed(2)}（僅供參考）`;
       } else {
-        box.textContent = `折合：NT$ ${(amt / rate).toFixed(0)}`;
+        box.textContent = `參考折合：約 NT$ ${Math.round(amt / rate).toLocaleString()}（僅供參考）`;
       }
     }
 
@@ -700,38 +1031,16 @@
     }
 
     function deleteExpense(id) {
+      if (!confirm('確定要刪除這筆消費紀錄嗎？')) return;
       tripRef.child(`expenses/${id}`).remove();
     }
 
-    function renderExpenses() {
-      const rate = appData.rateTwdToMop || 0.2455;
-      const list = Object.entries(appData.expenses).map(([id, val]) => ({ id, ...val })).reverse();
-
-      let totalMopVal = 0;
-      const netMop = [0, 0, 0];
-
-      list.forEach(e => {
-        const mopAmt = e.currency === 'TWD' ? (e.amount * rate) : e.amount;
-        totalMopVal += mopAmt;
-
-        const payerIdx = e.payer || 0;
-        const splits = (e.splitWith && e.splitWith.length > 0) ? e.splitWith : [0, 1, 2];
-        const perPerson = mopAmt / splits.length;
-
-        netMop[payerIdx] += mopAmt;
-        splits.forEach(sIdx => {
-          if (netMop[sIdx] !== undefined) netMop[sIdx] -= perPerson;
-        });
-      });
-
-      document.getElementById('totalMop').textContent = `MOP ${totalMopVal.toFixed(1)}`;
-      document.getElementById('totalTwd').textContent = `NT$ ${Math.round(totalMopVal / rate).toLocaleString()}`;
-
+    function calculateSettlement(netArr, threshold = 0.05) {
       const debtors = [];
       const creditors = [];
-      netMop.forEach((bal, idx) => {
-        if (bal < -0.05) debtors.push({ idx, amt: -bal });
-        else if (bal > 0.05) creditors.push({ idx, amt: bal });
+      netArr.forEach((bal, idx) => {
+        if (bal < -threshold) debtors.push({ idx, amt: -bal });
+        else if (bal > threshold) creditors.push({ idx, amt: bal });
       });
 
       const settlements = [];
@@ -741,24 +1050,79 @@
         settlements.push({
           from: appData.members[debtors[i].idx],
           to: appData.members[creditors[j].idx],
-          mop: pay
+          amount: pay
         });
         debtors[i].amt -= pay;
         creditors[j].amt -= pay;
-        if (debtors[i].amt < 0.05) i++;
-        if (creditors[j].amt < 0.05) j++;
+        if (debtors[i].amt < threshold) i++;
+        if (creditors[j].amt < threshold) j++;
+      }
+      return settlements;
+    }
+
+    function renderExpenses() {
+      const rate = appData.rateTwdToMop || 0.2455;
+      const list = Object.entries(appData.expenses).map(([id, val]) => ({ id, ...val })).reverse();
+
+      let actualTwdTotal = 0;
+      let actualMopTotal = 0;
+      const netTwd = [0, 0, 0];
+      const netMop = [0, 0, 0];
+
+      list.forEach(e => {
+        const amt = Number(e.amount) || 0;
+        const payerIdx = e.payer || 0;
+        const splits = (e.splitWith && e.splitWith.length > 0) ? e.splitWith : [0, 1, 2];
+        const perPerson = amt / splits.length;
+
+        if (e.currency === 'TWD') {
+          actualTwdTotal += amt;
+          netTwd[payerIdx] += amt;
+          splits.forEach(sIdx => {
+            if (netTwd[sIdx] !== undefined) netTwd[sIdx] -= perPerson;
+          });
+        } else {
+          actualMopTotal += amt;
+          netMop[payerIdx] += amt;
+          splits.forEach(sIdx => {
+            if (netMop[sIdx] !== undefined) netMop[sIdx] -= perPerson;
+          });
+        }
+      });
+
+      document.getElementById('totalTwdActual').textContent = `NT$ ${Math.round(actualTwdTotal).toLocaleString()}`;
+      document.getElementById('totalMopActual').textContent = `MOP ${actualMopTotal.toFixed(1)}`;
+      const refTotalTwd = actualTwdTotal + (actualMopTotal / rate);
+      const refTotalMop = actualMopTotal + (actualTwdTotal * rate);
+      document.getElementById('totalRefSummary').textContent =
+        `參考折合總計：約 NT$ ${Math.round(refTotalTwd).toLocaleString()}（或約 MOP ${refTotalMop.toFixed(1)}）`;
+
+      const settleTwd = calculateSettlement(netTwd, 0.5);
+      const boxTwd = document.getElementById('settlementBoxTwd');
+      if (settleTwd.length === 0) {
+        boxTwd.innerHTML = `<div class="text-[#A39E98] text-xs pl-3.5">目前台幣帳目已平，無需轉帳。</div>`;
+      } else {
+        boxTwd.innerHTML = settleTwd.map(s => `
+          <div class="flex items-center justify-between bg-[#F2F5F7] border border-[#DCE3E8] px-3.5 py-2.5 rounded-2xl">
+            <span class="text-xs text-[#5E5B57]">
+              <strong class="text-[#A8767A]">${escapeHtml(s.from)}</strong> ➔ 轉給 <strong class="text-[#5E727E]">${escapeHtml(s.to)}</strong>
+            </span>
+            <span class="font-bold text-sm text-[#4A4947]">NT$ ${Math.round(s.amount).toLocaleString()}</span>
+          </div>
+        `).join('');
       }
 
-      const settleBox = document.getElementById('settlementBox');
-      if (settlements.length === 0) {
-        settleBox.innerHTML = `<div class="text-[#A39E98] text-xs">目前帳目已平，無需互相轉帳。</div>`;
+      const settleMop = calculateSettlement(netMop, 0.05);
+      const boxMop = document.getElementById('settlementBoxMop');
+      if (settleMop.length === 0) {
+        boxMop.innerHTML = `<div class="text-[#A39E98] text-xs pl-3.5">目前澳門元帳目已平，無需轉帳。</div>`;
       } else {
-        settleBox.innerHTML = settlements.map(s => `
-          <div class="flex items-center justify-between bg-[#FAF5F0] border border-[#EDE2D7] px-3.5 py-2.5 rounded-2xl">
+        boxMop.innerHTML = settleMop.map(s => `
+          <div class="flex items-center justify-between bg-[#F2F6F4] border border-[#DCE6E0] px-3.5 py-2.5 rounded-2xl">
             <span class="text-xs text-[#5E5B57]">
               <strong class="text-[#A8767A]">${escapeHtml(s.from)}</strong> ➔ 轉給 <strong class="text-[#5C7A6B]">${escapeHtml(s.to)}</strong>
             </span>
-            <span class="font-bold text-sm text-[#4A4947]">MOP ${s.mop.toFixed(1)}</span>
+            <span class="font-bold text-sm text-[#4A4947]">MOP ${s.amount.toFixed(1)}</span>
           </div>
         `).join('');
       }
@@ -770,30 +1134,193 @@
       }
 
       expBox.innerHTML = list.map(e => {
-        const mopVal = e.currency === 'TWD' ? (e.amount * rate) : e.amount;
-        const origLabel = e.currency === 'TWD' ? `NT$ ${e.amount}` : `MOP ${e.amount}`;
-        const subLabel = e.currency === 'TWD' ? `≈ MOP ${mopVal.toFixed(1)}` : `≈ NT$ ${Math.round(e.amount / rate)}`;
+        const isTwd = e.currency === 'TWD';
+        const origLabel = isTwd ? `NT$ ${Number(e.amount).toLocaleString()}` : `MOP ${Number(e.amount).toFixed(1)}`;
+        const refLabel = isTwd
+          ? `約 MOP ${(e.amount * rate).toFixed(1)}`
+          : `約 NT$ ${Math.round(e.amount / rate).toLocaleString()}`;
+        const badgeClass = isTwd
+          ? 'bg-[#EEF2F4] text-[#5E727E]'
+          : 'bg-[#E5EFEA] text-[#5C7A6B]';
         const payerName = appData.members[e.payer] || '旅伴';
         const splitNames = (e.splitWith || []).map(idx => appData.members[idx]).join('、');
 
         return `
           <div class="bg-white p-3.5 rounded-3xl shadow-[0_2px_10px_rgba(74,73,71,0.03)] border border-[#EDE8E2] flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <div class="font-bold text-sm text-[#4A4947] truncate">${escapeHtml(e.title)}</div>
-              <div class="text-xs text-[#8A8682] mt-0.5">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${badgeClass}">${e.currency}</span>
+                <span class="font-bold text-sm text-[#4A4947] truncate">${escapeHtml(e.title)}</span>
+              </div>
+              <div class="text-xs text-[#8A8682] mt-1">
                 <span class="text-[#5C7A6B] font-semibold">${escapeHtml(payerName)}</span> 先付 ・ 分攤：${escapeHtml(splitNames)}
               </div>
             </div>
-            <div class="text-right shrink-0 flex items-center gap-2">
+            <div class="text-right shrink-0 flex items-center gap-1.5">
               <div>
                 <div class="font-bold text-sm text-[#4A4947]">${origLabel}</div>
-                <div class="text-[11px] text-[#A39E98]">${subLabel}</div>
+                <div class="text-[11px] text-[#A39E98]">${refLabel}</div>
               </div>
-              <button onclick="deleteExpense('${e.id}')" class="text-[#CFC8BF] hover:text-[#C69B9E] text-sm pl-1">✕</button>
+              <button onclick="openEditExpense('${e.id}')" class="text-[#768A96] hover:text-[#5E727E] text-xs px-1.5 py-0.5 rounded-lg bg-[#F4F1EC]" title="編輯">✎</button>
+              <button onclick="deleteExpense('${e.id}')" class="text-[#CFC8BF] hover:text-[#C69B9E] text-sm px-1" title="刪除">✕</button>
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    // ==================== 通用編輯彈窗邏輯 ====================
+    function openEditItinerary(id) {
+      const item = (appData.itinerary[`day_${currentDay}`] || {})[id];
+      if (!item) return;
+      currentEditContext = { type: 'itinerary', id };
+      document.getElementById('editModalTitle').textContent = `編輯 Day ${currentDay} 行程`;
+      document.getElementById('editModalBody').innerHTML = `
+        <input id="ed_itinTime" type="time" value="${escapeHtml(item.time || '10:00')}" class="w-full bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm" />
+        <input id="ed_itinTitle" type="text" value="${escapeHtml(item.title || '')}" placeholder="地點或活動名稱 *" class="w-full bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm" />
+        <input id="ed_itinNote" type="text" value="${escapeHtml(item.note || '')}" placeholder="交通 / 預約備註" class="w-full bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm" />
+        <input id="ed_itinMap" type="url" value="${escapeHtml(item.mapUrl || '')}" placeholder="Google Maps 連結" class="w-full bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm" />
+      `;
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function openEditShopping(id) {
+      const item = appData.shopping[id];
+      if (!item) return;
+      currentEditContext = { type: 'shopping', id };
+      const curCat = item.category || '其他';
+      const catOptions = SHOP_CATEGORIES.slice(1).map(c =>
+        `<option value="${c}" ${c === curCat ? 'selected' : ''}>${c}</option>`
+      ).join('');
+      document.getElementById('editModalTitle').textContent = '編輯必買好物';
+      document.getElementById('editModalBody').innerHTML = `
+        <input id="ed_shopName" type="text" value="${escapeHtml(item.name || '')}" placeholder="商品名稱 *" class="w-full bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="ed_shopPrice" type="text" value="${escapeHtml(item.price || '')}" placeholder="參考價格" class="w-full bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm" />
+          <select id="ed_shopCat" class="w-full bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-2.5 py-2 text-sm">${catOptions}</select>
+        </div>
+        <input id="ed_shopNote" type="text" value="${escapeHtml(item.note || item.info || '')}" placeholder="購買地點 / 色號規格 / 備註" class="w-full bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm" />
+      `;
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function openEditProposal(id) {
+      const item = appData.proposals[id];
+      if (!item) return;
+      currentEditContext = { type: 'proposal', id };
+      document.getElementById('editModalTitle').textContent = '編輯提議';
+      document.getElementById('editModalBody').innerHTML = `
+        <input id="ed_propTitle" type="text" value="${escapeHtml(item.title || '')}" placeholder="提議內容 *" class="w-full bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm" />
+        <input id="ed_propNote" type="text" value="${escapeHtml(item.note || '')}" placeholder="備註 / 原因" class="w-full bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm" />
+        <input id="ed_propLink" type="url" value="${escapeHtml(item.link || '')}" placeholder="連結（地圖/IG/食記）" class="w-full bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm" />
+        <div class="flex items-center justify-between bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-xs">
+          <span class="text-[#8A8682]">投票方式：</span>
+          <div class="flex gap-3">
+            <label class="inline-flex items-center gap-1 cursor-pointer">
+              <input type="radio" name="ed_propMode" value="open" ${!item.anonymous ? 'checked' : ''} class="accent-[#C5A880]" />
+              <span>開名</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer">
+              <input type="radio" name="ed_propMode" value="anon" ${item.anonymous ? 'checked' : ''} class="accent-[#C5A880]" />
+              <span>匿名</span>
+            </label>
+          </div>
+        </div>
+      `;
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function openEditExpense(id) {
+      const item = appData.expenses[id];
+      if (!item) return;
+      currentEditContext = { type: 'expense', id };
+      const payerOpts = appData.members.map((m, idx) =>
+        `<option value="${idx}" ${idx === item.payer ? 'selected' : ''}>${escapeHtml(m)}</option>`
+      ).join('');
+      const splits = item.splitWith || [0, 1, 2];
+      const splitChks = appData.members.map((m, idx) => `
+        <label class="inline-flex items-center gap-1 bg-[#F9F7F4] border border-[#E6E0D8] px-2.5 py-1.5 rounded-xl text-xs cursor-pointer">
+          <input type="checkbox" class="ed-split-chk accent-[#7F988B]" value="${idx}" ${splits.includes(idx) ? 'checked' : ''} />
+          <span>${escapeHtml(m)}</span>
+        </label>
+      `).join('');
+
+      document.getElementById('editModalTitle').textContent = '編輯消費紀錄';
+      document.getElementById('editModalBody').innerHTML = `
+        <input id="ed_expTitle" type="text" value="${escapeHtml(item.title || '')}" placeholder="消費項目 *" class="w-full bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm" />
+        <div class="grid grid-cols-3 gap-2">
+          <select id="ed_expCurrency" class="col-span-1 bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-2 py-2 text-sm font-semibold">
+            <option value="TWD" ${item.currency === 'TWD' ? 'selected' : ''}>TWD</option>
+            <option value="MOP" ${item.currency === 'MOP' ? 'selected' : ''}>MOP</option>
+          </select>
+          <input id="ed_expAmount" type="number" step="0.01" value="${item.amount}" class="col-span-2 bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs text-[#8A8682] mb-1">誰先付的錢？</label>
+          <select id="ed_expPayer" class="w-full bg-[#F9F7F4] border border-[#E6E0D8] rounded-2xl px-3 py-2 text-sm">${payerOpts}</select>
+        </div>
+        <div>
+          <label class="block text-xs text-[#8A8682] mb-1">分攤對象</label>
+          <div class="flex flex-wrap gap-1.5">${splitChks}</div>
+        </div>
+      `;
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.add('hidden');
+      currentEditContext = null;
+    }
+
+    function saveEditModal() {
+      if (!currentEditContext) return;
+      const { type, id } = currentEditContext;
+
+      if (type === 'itinerary') {
+        const title = document.getElementById('ed_itinTitle').value.trim();
+        if (!title) { alert('請輸入地點或活動名稱'); return; }
+        tripRef.child(`itinerary/day_${currentDay}/${id}`).update({
+          time: document.getElementById('ed_itinTime').value || '10:00',
+          title,
+          note: document.getElementById('ed_itinNote').value.trim(),
+          mapUrl: document.getElementById('ed_itinMap').value.trim()
+        });
+      } else if (type === 'shopping') {
+        const name = document.getElementById('ed_shopName').value.trim();
+        if (!name) { alert('請輸入商品名稱'); return; }
+        tripRef.child(`shopping/${id}`).update({
+          name,
+          price: document.getElementById('ed_shopPrice').value.trim(),
+          category: document.getElementById('ed_shopCat').value,
+          note: document.getElementById('ed_shopNote').value.trim()
+        });
+      } else if (type === 'proposal') {
+        const title = document.getElementById('ed_propTitle').value.trim();
+        if (!title) { alert('請輸入提議內容'); return; }
+        const modeEl = document.querySelector('input[name="ed_propMode"]:checked');
+        const anonymous = modeEl ? modeEl.value === 'anon' : false;
+        tripRef.child(`proposals/${id}`).update({
+          title,
+          note: document.getElementById('ed_propNote').value.trim(),
+          link: document.getElementById('ed_propLink').value.trim(),
+          anonymous
+        });
+      } else if (type === 'expense') {
+        const title = document.getElementById('ed_expTitle').value.trim();
+        const amount = parseFloat(document.getElementById('ed_expAmount').value);
+        const splitWith = Array.from(document.querySelectorAll('.ed-split-chk:checked')).map(el => parseInt(el.value, 10));
+        if (!title) { alert('請輸入消費項目'); return; }
+        if (!amount || amount <= 0) { alert('請輸入正確金額'); return; }
+        if (splitWith.length === 0) { alert('請至少勾選一位分攤對象'); return; }
+        tripRef.child(`expenses/${id}`).update({
+          title,
+          currency: document.getElementById('ed_expCurrency').value,
+          amount,
+          payer: parseInt(document.getElementById('ed_expPayer').value, 10),
+          splitWith
+        });
+      }
+      closeEditModal();
     }
 
     function escapeHtml(str) {
